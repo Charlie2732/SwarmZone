@@ -28,11 +28,43 @@ export interface Player {
   blastStep: number;
   pickupReach: number;
   facing: 1 | -1;
+  /** Seconds left of being slowed by ice. */
+  slowed: number;
 }
 
 export type MonsterKind = "blob" | "bat" | "tank" | "boss";
 
+/** Where a boss is in its attacks. */
+export interface BossAttack {
+  phase: "wait" | "warn" | "charge";
+  timer: number;
+  index: number;
+  aim: Vector;
+  trailTimer: number;
+}
+
+/** Something a boss has thrown. */
+export interface Hostile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  damage: number;
+  kind: "ring" | "frost" | "spit";
+}
+
+export interface Fire {
+  x: number;
+  y: number;
+  life: number;
+  /** Per second of standing in it. */
+  damage: number;
+}
+
 export interface Monster {
+  /** Set for a boss that has attacks. */
+  attack: BossAttack | null;
   kind: MonsterKind;
   /** How toughened it was when born: 0, 1 or 2. Decides its colour. */
   tier: number;
@@ -124,6 +156,8 @@ export interface Round {
   blades: Blade[];
   mines: Mine[];
   crystals: Crystal[];
+  hostiles: Hostile[];
+  fires: Fire[];
   upgradeSteps: Partial<Record<UpgradeId, number>>;
   offered: ChoiceId[];
 }
@@ -159,6 +193,7 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
       blastStep: 0,
       pickupReach: PLAYER.pickupReach,
       facing: 1,
+      slowed: 0,
     },
     monsters: [],
     weapons: [{ id: weapon, step: 1, timer: 0 }],
@@ -169,6 +204,8 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     blades: [],
     mines: [],
     crystals: [],
+    hostiles: [],
+    fires: [],
     upgradeSteps: {},
     offered: [],
   };

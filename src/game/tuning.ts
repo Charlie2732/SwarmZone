@@ -39,6 +39,41 @@ export const CROWD = {
   mostBats: 0.45,
 };
 
+export type AttackName = "charge" | "frost" | "ring" | "spit" | "slam" | "summon";
+
+/** What the boss of each stage does, in turn. trail: it also leaves fire behind. */
+export const BOSS_ATTACKS: { attacks: AttackName[]; trail: boolean }[] = [
+  { attacks: [], trail: false },
+  { attacks: ["charge"], trail: false },
+  { attacks: ["frost"], trail: false },
+  { attacks: ["ring"], trail: false },
+  { attacks: ["spit", "charge"], trail: false },
+  { attacks: ["slam"], trail: false },
+  { attacks: ["summon", "spit"], trail: false },
+  { attacks: ["ring", "charge"], trail: true },
+  { attacks: ["charge", "frost", "ring"], trail: false },
+  { attacks: ["summon", "ring", "charge", "slam"], trail: true },
+];
+
+export const ATTACKS = {
+  /** A boss only starts an attack when this close, so that the warning can be seen. */
+  reach: 300,
+  firstWait: 3,
+  wait: 4.5,
+  waitLessPerStage: 0.25,
+  shortestWait: 2.5,
+  damagePerStage: 0.12,
+  shotLife: 4,
+  shotReach: 13,
+  charge: { warning: 0.9, speed: 240, time: 0.7 },
+  frost: { warning: 0.8, count: 5, spread: 0.28, speed: 115, damage: 6, slowTime: 2, slowTo: 0.55 },
+  ring: { warning: 0.8, count: 12, speed: 90, damage: 8 },
+  spit: { warning: 0.7, count: 3, spread: 0.22, speed: 150, damage: 9 },
+  slam: { warning: 1.2, radius: 115, damage: 22 },
+  summon: { warning: 0.9, count: 6, distance: 55 },
+  fire: { every: 0.45, life: 6, radius: 17, damage: 20 },
+};
+
 /** Ten stages, each ended by a boss that is stronger than the one before. */
 export const STAGES = { count: 10, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };
 

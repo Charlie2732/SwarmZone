@@ -28,4 +28,7 @@ export type GameEvent =
   | ({ type: "bossDefeated" } & Point)
   | { type: "stage"; stage: number }
   | { type: "victory" }
+  /** A boss is about to attack, and then does. */
+  | { type: "windup" }
+  | { type: "volley" }
   | { type: "gameOver" };

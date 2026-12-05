@@ -1,13 +1,15 @@
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, MonsterKind, Round, View } from "./state";
-import { CROWD, MONSTERS, STAGES, SWARM, TIERS_FROM } from "./tuning";
+import { ATTACKS, BOSS_ATTACKS, CROWD, MONSTERS, STAGES, SWARM, TIERS_FROM } from "./tuning";
 
 export function createMonster(kind: MonsterKind, x: number, y: number, time: number, stage = 1): Monster {
   const base = MONSTERS[kind];
   const earlier = kind === "boss" ? stage - 1 : 0;
   const health = base.health * (1 + time / SWARM.healthGrowthTime) * (1 + STAGES.healthPerStage * earlier);
+  const attacks = kind === "boss" && BOSS_ATTACKS[stage - 1]!.attacks.length > 0;
   return {
+    attack: attacks ? { phase: "wait", timer: ATTACKS.firstWait, index: 0, aim: { x: 0, y: 0 }, trailTimer: 0 } : null,
     kind,
     tier: kind === "boss" ? 0 : TIERS_FROM.filter((from) => time >= from).length,
     x,
@@ -95,8 +97,11 @@ export function moveMonsters(round: Round, view: View, dt: number, events: GameE
     const dx = player.x - m.x;
     const dy = player.y - m.y;
     const distance = Math.hypot(dx, dy) || 1;
-    m.x += (dx / distance) * m.speed * dt;
-    m.y += (dy / distance) * m.speed * dt;
+    // a boss stands still while warning, and its charge moves it elsewhere
+    if (!m.attack || m.attack.phase === "wait") {
+      m.x += (dx / distance) * m.speed * dt;
+      m.y += (dy / distance) * m.speed * dt;
+    }
     m.flash -= dt;
     m.orbCooldown -= dt;
     if (distance < m.radius + 8) damage += m.contactDamage * dt * SWARM.contactFactor;

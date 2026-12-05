@@ -97,6 +97,9 @@ function clearField(round: Round): void {
   round.rockets = [];
   round.blades = [];
   round.mines = [];
+  round.hostiles = [];
+  round.fires = [];
+  round.player.slowed = 0;
   round.spawnTimer = SWARM.firstInterval;
   round.stageCleared = false;
 }

@@ -1,4 +1,4 @@
-import { ARMS, WEAPON_IDS } from "../game/arms";
+import { ARMS, WEAPON_IDS, type WeaponId } from "../game/arms";
 import { lockedWeapons, type Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
 import { ARSENAL, CRYSTALS, INPUT_DELAY, INTRO, ORBS, STAGES } from "../game/tuning";
@@ -9,6 +9,9 @@ import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
 import { glow } from "./glow";
+import { drawFires, drawHostiles, drawWarnings } from "./hazards";
+import { lockIcon, weaponIcon } from "./icons";
+import { mix } from "./pixelart";
 import { pixels, textWidth } from "./pixelfont";
 import { cardRects, gridRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
@@ -286,6 +289,8 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   g.translate(view.width / 2 - player.x + shake.x, view.height / 2 - player.y + shake.y);
   crystals(g, round, scene.clock);
   mines(g, round, scene.clock);
+  drawFires(g, round, scene.clock);
+  drawWarnings(g, round, scene.clock);
   rings(g, effects, player);
   monsters(g, round, sprites);
   beams(g, effects);
@@ -293,6 +298,11 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   shots(g, round);
   orbs(g, round);
   astronaut(g, scene, sprites);
+  if (player.slowed > 0) {
+    glow(g, player.x, player.y, 30, "#bfeaff", 0.8);
+    circle(g, player.x, player.y, 20, "#cfeeff", false);
+  }
+  drawHostiles(g, round);
   particles(g, effects);
   g.restore();
 }
@@ -535,30 +545,80 @@ function upgradeCards(g: G, game: Game, view: View) {
 
 const frame = (g: G, r: Rect, colour: string) => panel(g, r, colour, colour !== C.deep);
 
-/** Starting weapon (all six, locked ones greyed) or the unlock after a boss (locked ones only). */
+/** A line that is squeezed rather than let out of its card, whatever font the device has. */
+function fitted(g: G, value: string, x: number, y: number, size: number, colour: string, width: number, align: CanvasTextAlign) {
+  g.font = `bold ${size}px Consolas, "Courier New", monospace`;
+  const measured = g.measureText(value).width;
+  text(g, value, x, y, measured > width ? Math.floor((size * width) / measured) : size, colour, align);
+}
+
+/** The round plate behind a weapon's picture, or behind the padlock. */
+function badge(g: G, id: WeaponId, x: number, y: number, open: boolean) {
+  const colour = open ? C[ARMS[id].colour] : C.stone;
+  if (open) glow(g, x, y, 34, colour, 0.4);
+  circle(g, x, y, 22, "#140a30", true);
+  circle(g, x, y, 22, open ? colour : "#3b3366", false);
+  if (open) weaponIcon(g, id, x, y, colour);
+  else lockIcon(g, x, y - 3, "#6d6896");
+}
+
+function weaponCard(g: G, r: Rect, id: WeaponId, open: boolean, marked: boolean, wide: boolean) {
+  const { name, text: description, colour } = ARMS[id];
+  const tint = open ? C[colour] : C.stone;
+  g.beginPath();
+  g.roundRect(r.x, r.y, r.w, r.h, 12);
+  const fill = g.createLinearGradient(r.x, 0, r.x + r.w, 0);
+  fill.addColorStop(0, open ? mix(C[colour], "#1a1040", marked ? 0.62 : 0.8) : "#17122f");
+  fill.addColorStop(1, open ? "#1a1040" : "#120e26");
+  g.fillStyle = fill;
+  g.fill();
+  g.strokeStyle = open ? C[colour] : "#2f2856";
+  g.globalAlpha = open && !marked ? 0.65 : 1;
+  g.lineWidth = marked ? 3 : 1.5;
+  g.stroke();
+  g.globalAlpha = 1;
+  const detail = open ? description : "Låst";
+  const light = open ? C.cream : "#6d6896";
+  if (wide) {
+    const middle = r.x + r.w / 2;
+    badge(g, id, middle, r.y + 30, open);
+    fitted(g, name, middle, r.y + 70, 15, tint, r.w - 16, "center");
+    fitted(g, detail, middle, r.y + 86, 10, light, r.w - 16, "center");
+  } else {
+    const left = r.x + 66;
+    badge(g, id, r.x + 34, r.y + r.h / 2, open);
+    fitted(g, name, left, r.y + r.h / 2 - 3, 18, tint, r.w - 80, "left");
+    fitted(g, detail, left, r.y + r.h / 2 + 17, 12, light, r.w - 78, "left");
+  }
+  if (marked) {
+    const w = 50;
+    const x = r.x + r.w - w - 10;
+    g.beginPath();
+    g.roundRect(x, r.y - 7, w, 15, 7);
+    g.fillStyle = C[colour];
+    g.fill();
+    g.fillStyle = "#140a30";
+    g.font = 'bold 10px Consolas, "Courier New", monospace';
+    g.textAlign = "center";
+    g.fillText("VALD", x + w / 2, r.y + 4);
+  }
+}
+
+/** Starting weapon (all six, locked ones dimmed) or the unlock after a boss (locked ones only). */
 function weaponCards(g: G, game: Game, view: View) {
   const unlocking = game.screen === "unlock";
   const ids = unlocking ? lockedWeapons(game) : WEAPON_IDS;
   const cards = gridRects(view, ids.length);
   const top = cards[0]?.y ?? view.height / 2;
-  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.88)");
-  neon(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", view.width / 2, top - 38, 28, C.cream, "#ff2f9a");
-  text(g, unlocking ? "Välj ett att låsa upp" : "Besegra bossar för att låsa upp fler", view.width / 2, top - 16, 12, C.cream);
-  const small = view.width > view.height;
+  const x = view.width / 2;
+  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.9)");
+  neon(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", x, top - 40, 28, C.cream, "#ff2f9a");
+  const count = `${game.unlocked.length} av ${WEAPON_IDS.length} upplåsta`;
+  const hint = game.unlocked.length < WEAPON_IDS.length ? `${count}, besegra bossar för fler` : "Alla vapen upplåsta";
+  fitted(g, unlocking ? "Välj ett att låsa upp" : hint, x, top - 17, 12, C.teal, view.width - 24, "center");
+  const wide = view.width > view.height;
   ids.forEach((id, i) => {
-    const r = cards[i]!;
-    const open = unlocking || game.unlocked.includes(id);
-    const { name, text: description, colour } = ARMS[id];
-    const middle = r.x + r.w / 2;
-    const marked = !unlocking && id === game.lastWeapon;
-    frame(g, r, open ? C[colour] : C.deep);
-    if (marked) {
-      g.strokeStyle = C.cream;
-      g.lineWidth = 2;
-      g.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
-    }
-    text(g, name, middle, r.y + r.h / 2 - 4, small ? 15 : 17, open ? C[colour] : C.stone);
-    text(g, open ? description : "LÅST", middle, r.y + r.h / 2 + 16, 11, open ? C.cream : C.stone);
+    weaponCard(g, cards[i]!, id, unlocking || game.unlocked.includes(id), !unlocking && id === game.lastWeapon, wide);
   });
 }
 
