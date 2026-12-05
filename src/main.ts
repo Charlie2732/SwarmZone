@@ -126,13 +126,14 @@ function frame(now: number) {
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, now - last) / 1000);
   last = now;
   if (game.screen === "play" || game.screen === "over" || game.screen === "won") updateEffects(effects, dt);
-  handle(advance(game, controls.movement(), view, dt));
+  const move = controls.movement();
+  handle(advance(game, move, view, dt));
   followScreen();
   const bossAlive = game.round.monsters.some((m) => m.kind === "boss");
   music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive, game.round.stage) : null);
   draw(
     g,
-    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, shake: shakeOffset(effects, Math.random) },
+    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, shake: shakeOffset(effects, Math.random), clock: now / 1000, moving: game.screen === "play" && Math.hypot(move.x, move.y) > 0 },
     sprites,
   );
   requestAnimationFrame(frame);

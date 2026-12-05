@@ -5,9 +5,13 @@ import { ARSENAL, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { STICK, type Stick } from "../input/movement";
+import { BOSS_COLOURS } from "./art";
+import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
+import { glow } from "./glow";
 import { cardRects, gridRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
+import { frameAt, themeFor } from "./themes";
 
 export interface Scene {
   game: Game;
@@ -17,6 +21,9 @@ export interface Scene {
   soundOn: boolean;
   musicOn: boolean;
   shake: Vector;
+  /** Seconds since the page opened, for movement on screens where the round stands still. */
+  clock: number;
+  moving: boolean;
 }
 
 type G = CanvasRenderingContext2D;
@@ -26,6 +33,26 @@ const clock = (t: number) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${S
 function text(g: G, value: string, x: number, y: number, size: number, colour: string, align: CanvasTextAlign = "center") {
   g.font = `bold ${size}px Consolas, "Courier New", monospace`;
   g.textAlign = align;
+  // a dark drop shadow keeps text readable over the colourful sky
+  g.fillStyle = "rgba(5,3,15,.85)";
+  g.fillText(value, x + 1.5, y + 1.5);
+  g.fillStyle = colour;
+  g.fillText(value, x, y);
+}
+
+/** Large text with a coloured halo, like a neon sign. */
+function neon(g: G, value: string, x: number, y: number, size: number, colour: string, halo: string) {
+  g.font = `bold ${size}px Consolas, "Courier New", monospace`;
+  g.textAlign = "center";
+  g.lineJoin = "round";
+  const alpha = g.globalAlpha;
+  for (const [width, strength] of [[size * 0.34, 0.18], [size * 0.2, 0.35], [size * 0.09, 0.9]] as const) {
+    g.globalAlpha = alpha * strength;
+    g.strokeStyle = halo;
+    g.lineWidth = width;
+    g.strokeText(value, x, y);
+  }
+  g.globalAlpha = alpha;
   g.fillStyle = colour;
   g.fillText(value, x, y);
 }
@@ -48,140 +75,221 @@ function circle(g: G, x: number, y: number, r: number, colour: string, fill: boo
   }
 }
 
-/** A repeatable number in [0, 1) per background cell. */
-function hash(a: number, b: number) {
-  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-}
+let sky: ReturnType<typeof createBackground> | null = null;
 
-function background(g: G, view: View, cx: number, cy: number) {
-  box(g, -20, -20, view.width + 40, view.height + 40, C.night);
-  const cell = 90;
-  for (let i = Math.floor(-cx / cell) - 1; i <= Math.floor((view.width - cx) / cell) + 1; i++) {
-    for (let j = Math.floor(-cy / cell) - 1; j <= Math.floor((view.height - cy) / cell) + 1; j++) {
-      const x = i * cell + cx;
-      const y = j * cell + cy;
-      if (hash(i, j) < 0.07) {
-        const r = 14 + hash(j, i) * 26;
-        circle(g, x + 40, y + 40, r, C.deep, true);
-        circle(g, x + 44, y + 44, r * 0.7, C.night, true);
-      }
-      for (let k = 0; k < 4; k++) box(g, x + hash(i + k, j) * cell, y + hash(i, j + k + 9) * cell, 2, 2, k ? C.deep : C.stone);
-    }
+function crystals(g: G, round: Round, time: number) {
+  for (const c of round.crystals) {
+    const colour = c.value > 1 ? C.gold : C.teal;
+    const bob = Math.sin(time * 4 + c.x * 0.1) * 1.2;
+    const y = c.y + bob;
+    glow(g, c.x, y, 11, colour, 0.5);
+    g.fillStyle = colour;
+    g.beginPath();
+    g.moveTo(c.x, y - 6);
+    g.lineTo(c.x + 4, y);
+    g.lineTo(c.x, y + 6);
+    g.lineTo(c.x - 4, y);
+    g.fill();
+    box(g, c.x - 1.5, y - 3, 2, 4, C.cream);
   }
 }
 
 function monsters(g: G, round: Round, sprites: Sprites) {
   for (const m of round.monsters) {
-    const looks = m.kind === "boss" ? sprites.bosses[(round.stage - 1) % sprites.bosses.length]! : sprites[m.kind];
-    const image = looks[m.flash > 0 ? "hit" : "normal"];
-    const size = m.kind === "boss" ? 6 : m.kind === "tank" ? 4 : 3;
+    const index = (round.stage - 1) % sprites.bosses.length;
+    const looks = m.kind === "boss" ? sprites.bosses[index]! : sprites[m.kind];
+    const rate = m.kind === "bat" ? 9 : m.kind === "boss" ? 3 : 4;
+    const frame = frameAt(round.time, 2, rate, m.maxHealth * 7);
+    const image = looks[m.flash > 0 ? "hit" : "normal"][frame]!;
+    const size = m.kind === "boss" ? 3 : 2;
     const w = image.width * size;
     const h = image.height * size;
     const bob = Math.sin(round.time * 6 + m.maxHealth * 7 + m.x * 0.05) * 1.5;
+    if (m.kind === "boss") glow(g, m.x, m.y, 70, BOSS_COLOURS[index]!, 0.45 + 0.1 * Math.sin(round.time * 3));
     g.drawImage(image, Math.round(m.x - w / 2), Math.round(m.y - h / 2 + bob), w, h);
     if (m.kind === "boss") {
-      box(g, m.x - 34, m.y - 44, 68, 6, C.deep);
-      box(g, m.x - 34, m.y - 44, 68 * Math.max(0, m.health / m.maxHealth), 6, C.coral);
+      box(g, m.x - 36, m.y - 52, 72, 8, C.ink);
+      box(g, m.x - 34, m.y - 50, 68, 4, C.deep);
+      box(g, m.x - 34, m.y - 50, 68 * Math.max(0, m.health / m.maxHealth), 4, C.coral);
     }
   }
 }
 
-function mines(g: G, round: Round) {
+function mines(g: G, round: Round, time: number) {
   for (const m of round.mines) {
+    const armed = m.age >= ARSENAL.mine.armTime;
+    glow(g, m.x, m.y, 15, armed ? C.green : C.stone, 0.4 + 0.15 * Math.sin(time * 5 + m.x));
+    g.strokeStyle = C.green;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      g.moveTo(m.x + Math.cos(a) * 5, m.y + Math.sin(a) * 5);
+      g.lineTo(m.x + Math.cos(a) * 10, m.y + Math.sin(a) * 10);
+    }
+    g.stroke();
     circle(g, m.x, m.y, 7, C.green, true);
     circle(g, m.x, m.y, 5, C.ink, true);
-    box(g, m.x - 2, m.y - 2, 4, 4, m.age < ARSENAL.mine.armTime ? C.stone : C.coral);
+    circle(g, m.x, m.y, 2.5, armed ? C.coral : C.stone, true);
+  }
+}
+
+function rings(g: G, effects: Effects, player: Vector) {
+  for (const ring of effects.rings) {
+    const left = ring.life / EFFECT.ringTime;
+    const at = ring.colour ? ring : player;
+    const colour = ring.colour ? C.coral : C.violet;
+    const radius = ring.radius * (1 - left * 0.8);
+    glow(g, at.x, at.y, radius * 1.3, colour, left * 0.45);
+    g.globalAlpha = left;
+    circle(g, at.x, at.y, radius, colour, false);
+    circle(g, at.x, at.y, radius * 0.85, ring.colour ? C.gold : C.pink, false);
+    g.globalAlpha = 1;
   }
 }
 
 function beams(g: G, effects: Effects) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
   g.lineJoin = "round";
   g.lineCap = "round";
   for (const beam of effects.beams) {
-    g.globalAlpha = beam.life / EFFECT.beamTime;
-    for (const [width, colour] of [[beam.width * 2, C[beam.colour]], [Math.max(1.5, beam.width * 0.6), C.cream]] as const) {
+    const left = beam.life / EFFECT.beamTime;
+    const layers = [[beam.width * 4, C[beam.colour], 0.22], [beam.width * 2, C[beam.colour], 0.75], [Math.max(1.5, beam.width * 0.6), C.cream, 1]] as const;
+    for (const [width, colour, strength] of layers) {
+      g.globalAlpha = left * strength;
       g.strokeStyle = colour;
       g.lineWidth = width;
       g.beginPath();
       beam.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
       g.stroke();
     }
-    g.globalAlpha = 1;
+    const end = beam.points[beam.points.length - 1]!;
+    glow(g, end.x, end.y, beam.width * 4, C[beam.colour], left);
   }
+  g.restore();
 }
 
-function rocketsAndBlades(g: G, round: Round) {
+function rocketsAndBlades(g: G, round: Round, time: number) {
   for (const r of round.rockets) {
+    const flame = 5 + 3 * Math.sin(time * 40 + r.x);
+    glow(g, r.x - Math.cos(r.angle) * 11, r.y - Math.sin(r.angle) * 11, 16, "#ff9a3c", 0.9);
     g.save();
     g.translate(r.x, r.y);
     g.rotate(r.angle);
-    box(g, -12, -2, 5, 4, C.gold);
-    box(g, -7, -4, 13, 8, C.cream);
-    box(g, 6, -3, 4, 6, C.coral);
-    box(g, -7, -6, 4, 12, C.coral);
+    box(g, -9 - flame, -2, flame, 4, C.gold);
+    box(g, -10, -1, 4, 2, C.cream);
+    box(g, -8, -5, 4, 10, C.coral);
+    box(g, -7, -3.5, 13, 7, C.cream);
+    box(g, -7, 1.5, 13, 2, C.stone);
+    box(g, 6, -3, 3, 6, C.coral);
+    box(g, 9, -1.5, 2, 3, C.coral);
+    box(g, 0, -2, 3, 3, C.blue);
     g.restore();
   }
   for (const b of round.blades) {
+    glow(g, b.x, b.y, 24, C.teal, 0.65);
     g.save();
     g.translate(b.x, b.y);
     g.rotate(b.age * 18);
-    box(g, -12, -3, 24, 6, C.teal);
-    box(g, -3, -12, 6, 24, C.teal);
-    circle(g, 0, 0, 7, C.cream, true);
-    circle(g, 0, 0, 2, C.ink, true);
+    for (let i = 0; i < 6; i++) {
+      g.rotate(Math.PI / 3);
+      g.fillStyle = i % 2 ? C.teal : C.cream;
+      g.beginPath();
+      g.moveTo(4, -5);
+      g.lineTo(15, -1);
+      g.lineTo(5, 5);
+      g.fill();
+    }
+    circle(g, 0, 0, 7, C.teal, true);
+    circle(g, 0, 0, 4, C.cream, true);
+    circle(g, 0, 0, 1.5, C.ink, true);
     g.restore();
   }
+}
+
+function shots(g: G, round: Round) {
+  for (const s of round.shots) {
+    const speed = Math.hypot(s.vx, s.vy) || 1;
+    glow(g, s.x, s.y, 12, "#ffb13c", 0.8);
+    g.strokeStyle = C.gold;
+    g.lineWidth = 4;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(s.x - (s.vx / speed) * 9, s.y - (s.vy / speed) * 9);
+    g.lineTo(s.x, s.y);
+    g.stroke();
+    box(g, s.x - 1.5, s.y - 1.5, 3, 3, C.cream);
+  }
+}
+
+function orbs(g: G, round: Round) {
+  const { player } = round;
+  if (!player.orbs) return;
+  g.globalAlpha = 0.3;
+  circle(g, player.x, player.y, ORBS.radius, C.teal, false);
+  g.globalAlpha = 1;
+  for (let i = 0; i < player.orbs; i++) {
+    const orb = orbPosition(round, i);
+    glow(g, orb.x, orb.y, 18, C.teal, 0.8);
+    circle(g, orb.x, orb.y, 6, C.teal, true);
+    circle(g, orb.x - 1.5, orb.y - 1.5, 2.5, C.cream, true);
+  }
+}
+
+function astronaut(g: G, scene: Scene, sprites: Sprites) {
+  const { player, time } = scene.game.round;
+  const image = sprites.astronaut[scene.moving ? frameAt(time, 2, 8) : frameAt(scene.clock, 2, 1.5)]!;
+  const float = Math.sin(scene.clock * 3) * 1.2;
+  glow(g, player.x, player.y, 34, "#3fd8ff", 0.28);
+  g.save();
+  g.translate(Math.round(player.x), Math.round(player.y + float));
+  g.scale(player.facing, 1);
+  if (scene.moving) {
+    const flame = 7 + 4 * Math.sin(scene.clock * 45);
+    glow(g, -13, 8, 14, "#ff7a3c", 0.9);
+    box(g, -15, 8, 5, flame, C.gold);
+    box(g, -14, 8, 3, flame * 0.55, C.cream);
+  }
+  g.drawImage(image, -image.width, -image.height, image.width * 2, image.height * 2);
+  g.restore();
+}
+
+/** Sparks add light to each other. A faint larger square is a far cheaper halo than a lamp each. */
+function particles(g: G, effects: Effects) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const p of effects.particles) {
+    g.globalAlpha = 0.25;
+    box(g, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2, C[p.colour]);
+    g.globalAlpha = 1;
+    box(g, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, C[p.colour]);
+  }
+  g.restore();
 }
 
 function world(g: G, scene: Scene, sprites: Sprites) {
   const { game, view, effects, shake } = scene;
   const { round } = game;
   const { player } = round;
-  const cx = view.width / 2 - player.x + shake.x;
-  const cy = view.height / 2 - player.y + shake.y;
-  background(g, view, cx, cy);
+  sky ??= createBackground();
+  const camera = { x: player.x - shake.x, y: player.y - shake.y };
+  // the title screen drifts slowly through space
+  if (game.screen === "title") camera.x += scene.clock * 20;
+  sky(g, view, camera, themeFor(round.stage), scene.clock);
+  if (game.screen === "title") return;
   g.save();
-  g.translate(cx, cy);
-  for (const c of round.crystals) {
-    const colour = c.value > 1 ? C.gold : C.teal;
-    box(g, c.x - 2, c.y - 5, 4, 10, colour);
-    box(g, c.x - 5, c.y - 2, 10, 4, colour);
-    box(g, c.x - 2, c.y - 2, 4, 4, C.cream);
-  }
-  mines(g, round);
-  for (const ring of effects.rings) {
-    const left = ring.life / EFFECT.ringTime;
-    const at = ring.colour ? ring : player;
-    const colour = ring.colour ? C.coral : C.violet;
-    g.globalAlpha = left;
-    circle(g, at.x, at.y, ring.radius * (1 - left * 0.8), colour, false);
-    circle(g, at.x, at.y, ring.radius * (1 - left * 0.8) * 0.85, ring.colour ? C.gold : colour, false);
-    g.globalAlpha = 1;
-  }
+  g.translate(view.width / 2 - player.x + shake.x, view.height / 2 - player.y + shake.y);
+  crystals(g, round, scene.clock);
+  mines(g, round, scene.clock);
+  rings(g, effects, player);
   monsters(g, round, sprites);
   beams(g, effects);
-  rocketsAndBlades(g, round);
-  for (const s of round.shots) {
-    box(g, s.x - 3, s.y - 3, 6, 6, C.gold);
-    box(g, s.x - 1, s.y - 1, 2, 2, C.cream);
-  }
-  if (player.orbs) {
-    g.globalAlpha = 0.35;
-    circle(g, player.x, player.y, ORBS.radius, C.teal, false);
-    g.globalAlpha = 1;
-    for (let i = 0; i < player.orbs; i++) {
-      const orb = orbPosition(round, i);
-      circle(g, orb.x, orb.y, 7, C.teal, true);
-      circle(g, orb.x, orb.y, 3, C.cream, true);
-    }
-  }
-  g.save();
-  g.translate(Math.round(player.x), Math.round(player.y));
-  g.scale(player.facing, 1);
-  g.drawImage(sprites.astronaut, -15, -15, 30, 30);
-  g.restore();
-  for (const p of effects.particles) box(g, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, C[p.colour]);
+  rocketsAndBlades(g, round, scene.clock);
+  shots(g, round);
+  orbs(g, round);
+  astronaut(g, scene, sprites);
+  particles(g, effects);
   g.restore();
 }
 
@@ -196,27 +304,38 @@ function damageGlow(g: G, view: View, glow: number) {
   g.fillRect(0, 0, view.width, view.height);
 }
 
+function bar(g: G, x: number, y: number, w: number, h: number, share: number, from: string, to: string) {
+  const width = w * Math.min(1, Math.max(0, share));
+  box(g, x, y, w, h, C.deep);
+  const gradient = g.createLinearGradient(x, 0, x + w, 0);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
+  g.fillStyle = gradient;
+  g.fillRect(x, y, width, h);
+  box(g, x, y, width, 1.5, "rgba(255,255,255,.45)");
+  if (width > 1) glow(g, x + width, y + h / 2, 9, to, 0.8);
+}
+
 function hud(g: G, scene: Scene) {
   const { view, effects, stick, game } = scene;
   const { round } = game;
   const W = view.width;
-  box(g, 0, 0, W, 48, "rgba(13,11,30,.9)");
+  box(g, 0, 0, W, 48, "rgba(10,6,28,.88)");
+  box(g, 0, 48, W, 1.5, C.violet);
   text(g, `NIVÅ ${round.level}`, 12, 21, 16, C.gold, "left");
   text(g, clock(round.time), W / 2, 22, 19, C.cream);
   text(g, `${round.kills} st`, W - 12, 21, 16, C.coral, "right");
-  box(g, 12, 29, W - 24, 6, C.deep);
-  box(g, 12, 29, (W - 24) * Math.min(1, round.crystalProgress / round.crystalsNeeded), 6, C.teal);
-  box(g, 12, 38, W - 24, 5, C.deep);
-  box(g, 12, 38, (W - 24) * Math.max(0, round.player.health / round.player.maxHealth), 5, C.coral);
+  bar(g, 12, 29, W - 24, 6, round.crystalProgress / round.crystalsNeeded, C.blue, C.teal);
+  bar(g, 12, 38, W - 24, 6, round.player.health / round.player.maxHealth, C.pink, C.coral);
   text(g, `BANA ${round.stage}/${STAGES.count}`, 12, 70, 14, C.cream, "left");
   if (effects.stageBanner > 0 && effects.bossWarning <= 0 && game.screen === "play") {
     g.globalAlpha = Math.min(1, effects.stageBanner * 2);
-    text(g, `BANA ${effects.stage}`, W / 2, view.height * 0.27, 40, C.gold);
+    neon(g, `BANA ${effects.stage}`, W / 2, view.height * 0.27, 40, C.cream, C.violet);
     g.globalAlpha = 1;
   }
   if (effects.bossWarning > 0 && game.screen === "play") {
     g.globalAlpha = Math.min(1, effects.bossWarning * 2);
-    text(g, "BOSS!", W / 2, view.height * 0.27, 40, C.coral);
+    neon(g, "BOSS!", W / 2, view.height * 0.27, 44, C.cream, "#ff2f55");
     g.globalAlpha = 1;
   }
   if (stick) {
@@ -227,11 +346,27 @@ function hud(g: G, scene: Scene) {
   }
 }
 
-function button(g: G, r: Rect) {
-  box(g, r.x, r.y, r.w, r.h, "rgba(37,32,77,.85)");
-  g.strokeStyle = C.stone;
+function panel(g: G, r: Rect, colour: string, lit: boolean) {
+  const gradient = g.createLinearGradient(0, r.y, 0, r.y + r.h);
+  gradient.addColorStop(0, "rgba(54,36,112,.94)");
+  gradient.addColorStop(1, "rgba(20,12,48,.94)");
+  g.beginPath();
+  g.roundRect(r.x, r.y, r.w, r.h, 7);
+  g.fillStyle = gradient;
+  g.fill();
+  g.strokeStyle = colour;
+  if (lit) {
+    g.globalAlpha = 0.25;
+    g.lineWidth = 8;
+    g.stroke();
+    g.globalAlpha = 1;
+  }
   g.lineWidth = 2;
-  g.strokeRect(r.x, r.y, r.w, r.h);
+  g.stroke();
+}
+
+function button(g: G, r: Rect) {
+  panel(g, r, C.violet, false);
 }
 
 function drawSoundButton(g: G, view: View, soundOn: boolean, label: boolean) {
@@ -296,17 +431,63 @@ function drawPauseButton(g: G, view: View) {
   box(g, r.x + 21, r.y + 10, 5, 16, C.cream);
 }
 
-function title(g: G, view: View, sprites: Sprites) {
+/** A striped sun setting behind a grid that rolls toward the player. */
+function horizon(g: G, view: View, time: number) {
+  const x = view.width / 2;
+  const textBottom = view.height / 2 + 158;
+  const room = view.height - textBottom;
+  const line = view.height - Math.max(22, room * 0.45);
+  const radius = Math.min(70, line - textBottom);
+  if (radius > 20) {
+    glow(g, x, line, radius * 2, "#ff3f9a", 0.55);
+    g.save();
+    g.beginPath();
+    g.arc(x, line, radius, Math.PI, Math.PI * 2);
+    g.clip();
+    const sun = g.createLinearGradient(0, line - radius, 0, line);
+    sun.addColorStop(0, "#ffe66b");
+    sun.addColorStop(1, "#ff2f8f");
+    g.fillStyle = sun;
+    g.fillRect(x - radius, line - radius, radius * 2, radius);
+    for (let i = 0; i < 5; i++) box(g, x - radius, line - i * i * 2 - 5, radius * 2, 4 - i * 0.6, "#17082e");
+    g.restore();
+  }
+  box(g, 0, line, view.width, view.height - line, "rgba(14,5,36,.9)");
+  box(g, 0, line, view.width, 1.5, C.pink);
+  g.strokeStyle = C.violet;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = -9; i <= 9; i++) {
+    g.moveTo(x + i * 14, line);
+    g.lineTo(x + i * 70, view.height);
+  }
+  for (let i = 0; i < 6; i++) {
+    const near = ((i + ((time * 0.7) % 1)) / 6) ** 2;
+    const y = line + near * (view.height - line);
+    g.moveTo(0, y);
+    g.lineTo(view.width, y);
+  }
+  g.stroke();
+}
+
+function title(g: G, view: View, sprites: Sprites, time: number) {
   const x = view.width / 2;
   const y = view.height / 2;
-  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.82)");
-  text(g, "SWARM ZONE", x, y - 80, 38, C.gold);
-  g.drawImage(sprites.astronaut, x - 30, y - 50, 60, 60);
-  text(g, `${STAGES.count} banor, ${STAGES.count} bossar`, x, y + 28, 13, C.coral);
-  text(g, "Mobil: dra med tummen", x, y + 50, 15, C.cream);
-  text(g, "Dator: piltangenter eller WASD", x, y + 72, 15, C.cream);
-  text(g, "Du skjuter automatiskt", x, y + 94, 15, C.cream);
-  text(g, "TRYCK FÖR ATT STARTA", x, y + 140, 18, C.teal);
+  box(g, 0, 0, view.width, view.height, "rgba(13,8,32,.45)");
+  horizon(g, view, time);
+  neon(g, "SWARM ZONE", x, y - 80, 40, C.gold, "#ff2f9a");
+  const image = sprites.astronaut[frameAt(time, 2, 2)]!;
+  const float = Math.sin(time * 2.2) * 4;
+  glow(g, x, y - 20 + float, 55, "#3fd8ff", 0.45);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(image, x - image.width * 1.75, y - 56 + float, image.width * 3.5, image.height * 3.5);
+  text(g, `${STAGES.count} banor, ${STAGES.count} bossar`, x, y + 34, 13, C.pink);
+  text(g, "Mobil: dra med tummen", x, y + 55, 15, C.cream);
+  text(g, "Dator: piltangenter eller WASD", x, y + 76, 15, C.cream);
+  text(g, "Du skjuter automatiskt", x, y + 97, 15, C.cream);
+  g.globalAlpha = 0.8 + 0.2 * Math.sin(time * 3);
+  neon(g, "TRYCK FÖR ATT STARTA", x, y + 140, 18, C.cream, "#14b8c8");
+  g.globalAlpha = 1;
 }
 
 function upgradeCards(g: G, game: Game, view: View) {
@@ -315,7 +496,7 @@ function upgradeCards(g: G, game: Game, view: View) {
   const wide = view.width > view.height;
   const cards = cardRects(view, round.offered.length);
   const top = cards[0]?.y ?? view.height / 2;
-  text(g, "NY NIVÅ!", view.width / 2, top - 46, 30, C.gold);
+  neon(g, "NY NIVÅ!", view.width / 2, top - 46, 32, C.cream, "#ff2f9a");
   text(g, "Välj en uppgradering", view.width / 2, top - 20, 14, C.cream);
   round.offered.forEach((id, i) => {
     const choice = describeChoice(round, id);
@@ -329,12 +510,7 @@ function upgradeCards(g: G, game: Game, view: View) {
   });
 }
 
-function frame(g: G, r: Rect, colour: string) {
-  box(g, r.x, r.y, r.w, r.h, C.deep);
-  g.strokeStyle = colour;
-  g.lineWidth = 3;
-  g.strokeRect(r.x, r.y, r.w, r.h);
-}
+const frame = (g: G, r: Rect, colour: string) => panel(g, r, colour, colour !== C.deep);
 
 /** Starting weapon (all six, locked ones greyed) or the unlock after a boss (locked ones only). */
 function weaponCards(g: G, game: Game, view: View) {
@@ -343,7 +519,7 @@ function weaponCards(g: G, game: Game, view: View) {
   const cards = gridRects(view, ids.length);
   const top = cards[0]?.y ?? view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.88)");
-  text(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", view.width / 2, top - 38, 28, C.gold);
+  neon(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", view.width / 2, top - 38, 28, C.cream, "#ff2f9a");
   text(g, unlocking ? "Välj ett att låsa upp" : "Besegra bossar för att låsa upp fler", view.width / 2, top - 16, 12, C.cream);
   const small = view.width > view.height;
   ids.forEach((id, i) => {
@@ -365,7 +541,7 @@ function weaponCards(g: G, game: Game, view: View) {
 
 function pauseScreen(g: G, view: View) {
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.8)");
-  text(g, "PAUS", view.width / 2, view.height / 2, 34, C.cream);
+  neon(g, "PAUS", view.width / 2, view.height / 2, 36, C.cream, C.violet);
   text(g, "Tryck för att fortsätta", view.width / 2, view.height / 2 + 32, 15, C.teal);
 }
 
@@ -373,7 +549,7 @@ function gameOver(g: G, game: Game, view: View) {
   const x = view.width / 2;
   const y = view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.84)");
-  text(g, "GAME OVER", x, y - 70, 36, C.coral);
+  neon(g, "GAME OVER", x, y - 70, 38, C.cream, "#ff2f55");
   text(g, `Du överlevde ${clock(game.round.time)}`, x, y - 22, 19, C.cream);
   text(g, `Bana ${game.round.stage}, ${game.round.kills} monster, nivå ${game.round.level}`, x, y + 6, 15, C.cream);
   text(g, `Rekord ${clock(game.bestTime)}`, x, y + 36, 16, C.gold);
@@ -384,7 +560,7 @@ function victory(g: G, game: Game, view: View) {
   const x = view.width / 2;
   const y = view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.86)");
-  text(g, "DU VANN!", x, y - 70, 40, C.gold);
+  neon(g, "DU VANN!", x, y - 70, 42, C.gold, "#ff2f9a");
   text(g, `Alla ${STAGES.count} bossar besegrade`, x, y - 28, 17, C.teal);
   text(g, `Tid ${clock(game.round.time)}`, x, y + 2, 19, C.cream);
   text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 32, 16, C.cream);
@@ -397,7 +573,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   g.imageSmoothingEnabled = false;
   world(g, scene, sprites);
   if (game.screen === "title") {
-    title(g, view, sprites);
+    title(g, view, sprites, scene.clock);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
     return;
