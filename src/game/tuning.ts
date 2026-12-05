@@ -7,16 +7,14 @@ export const MONSTERS = {
   blob: { health: 1.6, speed: 34, radius: 11, contactDamage: 12, crystalValue: 1, pushBack: 4 },
   bat: { health: 1, speed: 62, radius: 11, contactDamage: 9, crystalValue: 1, pushBack: 5 },
   tank: { health: 6, speed: 25, radius: 15, contactDamage: 20, crystalValue: 3, pushBack: 2 },
-  boss: { health: 90, speed: 36, radius: 34, contactDamage: 34, crystalValue: 30, pushBack: 0 },
+  boss: { health: 35, speed: 30, radius: 34, contactDamage: 18, crystalValue: 30, pushBack: 0 },
 };
 
 export const SWARM = {
-  maxOrdinary: 170,
   firstInterval: 1.15,
   shortestInterval: 0.18,
   intervalShrinkTime: 210,
   batFrom: 30,
-  batShare: 0.45,
   tankFrom: 75,
   tankShare: 0.14,
   healthGrowthTime: 110,
@@ -28,8 +26,21 @@ export const SWARM = {
 /** Ordinary monsters born after these times show it in a new colour. */
 export const TIERS_FROM = [90, 180];
 
+/** The crowd grows with the stage. The delay between arrivals is multiplied by a factor that falls
+ * evenly from the first stage to the last. */
+export const CROWD = {
+  delayFirstStage: 1.8,
+  delayLastStage: 0.8,
+  roomFirstStage: 45,
+  roomPerStage: 14,
+  mostRoom: 170,
+  batShareFirstStage: 0.2,
+  batSharePerStage: 0.05,
+  mostBats: 0.45,
+};
+
 /** Ten stages, each ended by a boss that is stronger than the one before. */
-export const STAGES = { count: 10, healthPerStage: 0.25, damagePerStage: 0.05, speedPerStage: 0.04 };
+export const STAGES = { count: 10, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };
 
 export const BOSS = { after: 90, crystals: 15, crystalValue: 2, spread: 60, heal: 40 };
 

@@ -16,7 +16,7 @@ export const COLOURS = {
   stone: "#a19cc4",
 };
 
-function image(grid: Grid): HTMLCanvasElement {
+export function image(grid: Grid): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = grid.w;
   canvas.height = grid.h;

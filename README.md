@@ -4,6 +4,8 @@ Play it in the browser: https://charlie2732.github.io/SwarmZone/
 
 By Dutch Game Studios.
 
+Ten stages, each in its own world and each ended by a boss.
+
 A browser survival game in space for computer and phone. You only move; the astronaut shoots by
 itself.
 

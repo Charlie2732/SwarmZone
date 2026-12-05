@@ -1,7 +1,7 @@
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, MonsterKind, Round, View } from "./state";
-import { MONSTERS, STAGES, SWARM, TIERS_FROM } from "./tuning";
+import { CROWD, MONSTERS, STAGES, SWARM, TIERS_FROM } from "./tuning";
 
 export function createMonster(kind: MonsterKind, x: number, y: number, time: number, stage = 1): Monster {
   const base = MONSTERS[kind];
@@ -40,14 +40,23 @@ function spawnOutsideView(round: Round, kind: MonsterKind, view: View): Monster 
 function ordinaryKind(round: Round): MonsterKind {
   const roll = random(round.rng);
   if (round.time > SWARM.tankFrom && roll < SWARM.tankShare) return "tank";
-  if (round.time > SWARM.batFrom && roll < SWARM.batShare) return "bat";
+  const bats = Math.min(CROWD.mostBats, CROWD.batShareFirstStage + CROWD.batSharePerStage * (round.stage - 1));
+  if (round.time > SWARM.batFrom && roll < bats) return "bat";
   return "blob";
+}
+
+/** Seconds until the next ordinary monster: shorter as time passes and with every stage. */
+function spawnDelay(round: Round): number {
+  const base = Math.max(SWARM.shortestInterval, SWARM.firstInterval - round.time / SWARM.intervalShrinkTime);
+  const along = (round.stage - 1) / (STAGES.count - 1);
+  return base * (CROWD.delayFirstStage + (CROWD.delayLastStage - CROWD.delayFirstStage) * along);
 }
 
 export function updateSpawning(round: Round, view: View, dt: number, events: GameEvent[]): void {
   round.spawnTimer -= dt;
-  if (round.spawnTimer <= 0 && round.monsters.filter((m) => m.kind !== "boss").length < SWARM.maxOrdinary) {
-    round.spawnTimer = Math.max(SWARM.shortestInterval, SWARM.firstInterval - round.time / SWARM.intervalShrinkTime);
+  const room = Math.min(CROWD.mostRoom, CROWD.roomFirstStage + CROWD.roomPerStage * (round.stage - 1));
+  if (round.spawnTimer <= 0 && round.monsters.filter((m) => m.kind !== "boss").length < room) {
+    round.spawnTimer = spawnDelay(round);
     spawnOutsideView(round, ordinaryKind(round), view);
   }
   if (round.time >= round.nextBossAt) {

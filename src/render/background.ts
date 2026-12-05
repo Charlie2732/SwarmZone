@@ -1,5 +1,7 @@
 import type { Vector, View } from "../game/state";
 import { blank, ellipse, mix, outline, ramp, rect, type Grid } from "./pixelart";
+import { PROPS, type PropName } from "./props";
+import { image } from "./sprites";
 import type { Theme } from "./themes";
 
 type G = CanvasRenderingContext2D;
@@ -59,14 +61,77 @@ function planet(colour: string, ringed: boolean): HTMLCanvasElement {
     }
   }
   outline(grid, "#05030f");
-  const image = canvas(48, 48);
-  const g = image.getContext("2d")!;
-  grid.cells.forEach((c, i) => {
-    if (!c) return;
-    g.fillStyle = c;
-    g.fillRect(i % 48, Math.floor(i / 48), 1, 1);
-  });
-  return image;
+  return image(grid);
+}
+
+/** A planet's surface seen from above, joining up at the edges. */
+function surface(theme: Theme): HTMLCanvasElement {
+  const tile = canvas(TILE, TILE);
+  const g = tile.getContext("2d")!;
+  const base = theme.ground!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, TILE, TILE);
+  const around = (draw: (dx: number, dy: number) => void) => {
+    for (const dx of [-TILE, 0, TILE]) for (const dy of [-TILE, 0, TILE]) draw(dx, dy);
+  };
+  // broad patches of lighter and darker ground
+  for (let i = 0; i < 26; i++) {
+    const x = hash(i, 21) * TILE;
+    const y = hash(i, 22) * TILE;
+    const r = 30 + hash(i, 23) * 80;
+    const colour = i % 2 ? mix(base, theme.nebula[i % 3]!, 0.55) : mix(base, "#000000", 0.45);
+    around((dx, dy) => {
+      const gradient = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+      gradient.addColorStop(0, `${colour}b0`);
+      gradient.addColorStop(1, `${colour}00`);
+      g.fillStyle = gradient;
+      g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
+    });
+  }
+  // grit
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = mix(base, i % 3 ? "#000000" : theme.star, i % 3 ? 0.35 : 0.16);
+    const size = i % 11 ? 2 : 4;
+    g.fillRect(Math.floor((hash(i, 31) * TILE) / 2) * 2, Math.floor((hash(i, 32) * TILE) / 2) * 2, size, 2);
+  }
+  if (theme.lines?.kind === "grid") {
+    g.fillStyle = theme.lines.colour;
+    for (let at = 0; at < TILE; at += 64) {
+      g.globalAlpha = 0.45;
+      g.fillRect(at, 0, 2, TILE);
+      g.fillRect(0, at, TILE, 2);
+      g.globalAlpha = 0.12;
+      g.fillRect(at - 3, 0, 8, TILE);
+      g.fillRect(0, at - 3, TILE, 8);
+    }
+    g.globalAlpha = 1;
+  } else if (theme.lines) {
+    // jagged cracks that wander from a starting point
+    for (let i = 0; i < 14; i++) {
+      let x = hash(i, 41) * TILE;
+      let y = hash(i, 42) * TILE;
+      let heading = hash(i, 43) * Math.PI * 2;
+      const path: [number, number][] = [[x, y]];
+      for (let k = 0; k < 7; k++) {
+        heading += (hash(i, k + 44) - 0.5) * 1.8;
+        x += Math.cos(heading) * 16;
+        y += Math.sin(heading) * 16;
+        path.push([x, y]);
+      }
+      around((dx, dy) => {
+        for (const [width, alpha] of [[7, 0.12], [2, 0.6]] as const) {
+          g.globalAlpha = alpha;
+          g.strokeStyle = theme.lines!.colour;
+          g.lineWidth = width;
+          g.beginPath();
+          path.forEach(([px, py], k) => (k ? g.lineTo(px + dx, py + dy) : g.moveTo(px + dx, py + dy)));
+          g.stroke();
+        }
+      });
+    }
+    g.globalAlpha = 1;
+  }
+  return tile;
 }
 
 export function createBackground() {
@@ -75,7 +140,7 @@ export function createBackground() {
 
   function clouds(theme: Theme) {
     let tile = nebulas.get(theme);
-    if (!tile) nebulas.set(theme, (tile = nebula(theme)));
+    if (!tile) nebulas.set(theme, (tile = theme.ground ? surface(theme) : nebula(theme)));
     return tile;
   }
 
@@ -96,10 +161,38 @@ export function createBackground() {
     }
   }
 
+  const objects = new Map<PropName, HTMLCanvasElement>();
+
+  function object(name: PropName) {
+    let picture = objects.get(name);
+    if (!picture) objects.set(name, (picture = image(PROPS[name])));
+    return picture;
+  }
+
+  /** Scatters the objects of a world. On a planet they lie still; in space they drift further away. */
+  function scatter(g: G, view: View, camera: Vector, theme: Theme, depth: number, cell: number, share: number, size: number, alpha: number) {
+    if (!theme.props.length) return;
+    layer(view, camera, depth, cell, (i, j, x, y) => {
+      const seed = i * 13 + cell;
+      if (hash(seed, j) > share) return;
+      const name = theme.props[Math.floor(hash(j + 7, seed) * theme.props.length)]!;
+      const picture = object(name);
+      g.globalAlpha = alpha;
+      g.drawImage(picture, Math.round(x + hash(seed, j + 1) * (cell - 50)), Math.round(y + hash(j + 2, seed) * (cell - 50)), picture.width * size, picture.height * size);
+      g.globalAlpha = 1;
+    });
+  }
+
   return function background(g: G, view: View, camera: Vector, theme: Theme, time: number) {
     g.imageSmoothingEnabled = true;
     const tile = clouds(theme);
-    layer(view, camera, 0.12, TILE, (_i, _j, x, y) => g.drawImage(tile, Math.floor(x), Math.floor(y), TILE + 1, TILE + 1));
+    const depth = theme.ground ? 1 : 0.12;
+    layer(view, camera, depth, TILE, (_i, _j, x, y) => g.drawImage(tile, Math.floor(x), Math.floor(y), TILE + 1, TILE + 1));
+    if (theme.ground) {
+      g.imageSmoothingEnabled = false;
+      scatter(g, view, camera, theme, 1, 130, 0.6, 2, 0.85);
+      return;
+    }
     // far, middle and near stars
     for (const [depth, cell, size, alpha] of [[0.25, 60, 1, 0.45], [0.55, 90, 1.5, 0.7], [1, 130, 2.5, 0.9]] as const) {
       layer(view, camera, depth, cell, (i, j, x, y) => {
@@ -128,5 +221,7 @@ export function createBackground() {
       g.drawImage(image, x + hash(i, j) * 300, y + hash(j, i) * 300, size, size);
       g.globalAlpha = 1;
     });
+    scatter(g, view, camera, theme, 0.35, 90, 0.65, 1, 0.5);
+    scatter(g, view, camera, theme, 0.7, 150, 0.65, 2, 0.75);
   };
 }

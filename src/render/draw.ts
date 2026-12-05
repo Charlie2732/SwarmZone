@@ -1,7 +1,7 @@
 import { ARMS, WEAPON_IDS } from "../game/arms";
 import { lockedWeapons, type Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
-import { ARSENAL, CRYSTALS, INTRO, ORBS, STAGES } from "../game/tuning";
+import { ARSENAL, CRYSTALS, INPUT_DELAY, INTRO, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { STICK, type Stick } from "../input/movement";
@@ -335,6 +335,7 @@ function hud(g: G, scene: Scene) {
   if (effects.stageBanner > 0 && effects.bossWarning <= 0 && game.screen === "play") {
     g.globalAlpha = Math.min(1, effects.stageBanner * 2);
     neon(g, `BANA ${effects.stage}`, W / 2, view.height * 0.27, 40, C.cream, C.violet);
+    text(g, themeFor(effects.stage).name, W / 2, view.height * 0.27 + 28, 16, C.gold);
     g.globalAlpha = 1;
   }
   if (effects.bossWarning > 0 && game.screen === "play") {
@@ -589,6 +590,19 @@ function victory(g: G, game: Game, view: View) {
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
 }
 
+/** After a boss: the next world already shows behind the card. */
+function cleared(g: G, game: Game, view: View) {
+  const x = view.width / 2;
+  const y = view.height / 2;
+  const { stage } = game.round;
+  box(g, 0, 0, view.width, view.height, "rgba(13,8,32,.62)");
+  neon(g, `BANA ${stage - 1} KLAR!`, x, y - 84, 34, C.gold, "#ff2f9a");
+  text(g, `Nästa: bana ${stage} av ${STAGES.count}`, x, y - 44, 15, C.cream);
+  neon(g, themeFor(stage).name, x, y + 44, 24, C.cream, "#14b8c8");
+  text(g, "Du behåller nivå och vapen", x, y + 76, 13, C.cream);
+  if (game.screenTime >= INPUT_DELAY) text(g, "Tryck för att fortsätta", x, y + 120, 17, C.teal);
+}
+
 export function draw(g: G, scene: Scene, sprites: Sprites): void {
   const { game, view, effects, soundOn, musicOn } = scene;
   g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
@@ -630,6 +644,8 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     pauseScreen(g, view);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
+  } else if (game.screen === "cleared") {
+    cleared(g, game, view);
   } else if (game.screen === "won") {
     victory(g, game, view);
   } else {

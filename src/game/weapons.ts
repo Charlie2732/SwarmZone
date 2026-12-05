@@ -24,6 +24,7 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
     events.push({ type: "victory" });
   } else {
     round.stage++;
+    round.stageCleared = true;
     round.nextBossAt = round.time + BOSS.after;
     events.push({ type: "stage", stage: round.stage });
   }

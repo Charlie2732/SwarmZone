@@ -46,7 +46,7 @@ describe("bosses", () => {
       expect(boss(stage).contactDamage).toBeGreaterThan(boss(stage - 1).contactDamage);
       expect(boss(stage).speed).toBeGreaterThan(boss(stage - 1).speed);
     }
-    expect(boss(5).health / boss(1).health).toBeCloseTo(2);
+    expect(boss(5).health / boss(1).health).toBeCloseTo(4.2);
   });
   it("leave ordinary monsters as they were", () => {
     expect(createMonster("blob", 0, 0, 100, 10)).toEqual(createMonster("blob", 0, 0, 100, 1));

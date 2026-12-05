@@ -71,6 +71,7 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
     case "title":
     case "over":
     case "won":
+    case "cleared":
       return "start";
     case "pause":
       return "resume";

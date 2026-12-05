@@ -69,12 +69,18 @@ function newRoundStarted() {
     game.round.stage = startStage;
     game.round.nextBossAt = 15;
   }
+  announceStage();
+}
+
+/** Clears away what is left of the last stage and shows the name of this one. */
+function announceStage() {
   effects = createEffects();
   applyEvents(effects, [{ type: "stage", stage: game.round.stage }], Math.random);
 }
 
 function run(command: Command) {
   const previous = game.round;
+  const wasCleared = game.screen === "cleared";
   if (command === "mute") {
     save.soundOn = !save.soundOn;
     sounds.setOn(save.soundOn);
@@ -92,6 +98,7 @@ function run(command: Command) {
     handle(choose(game, command.choose, newSeed()));
   }
   if (game.round !== previous) newRoundStarted();
+  else if (wasCleared && game.screen === "play") announceStage();
   followScreen();
 }
 

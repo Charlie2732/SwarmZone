@@ -4,10 +4,10 @@ import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { INPUT_DELAY, INTRO } from "./tuning";
+import { INPUT_DELAY, INTRO, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "splash" | "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over" | "won";
+export type Screen = "splash" | "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "cleared" | "over" | "won";
 
 export interface Game {
   screen: Screen;
@@ -56,6 +56,8 @@ function newRound(game: Game, weapon: WeaponId, seed: number): void {
 export function start(game: Game, seed: number): void {
   if (game.screen === "title" ? game.screenTime < game.titleFade : locked(game)) return;
   if (game.screen === "arm") newRound(game, game.lastWeapon, seed);
+  // levels earned from the cleared field follow on the first step
+  else if (game.screen === "cleared") show(game, "play");
   else if (game.screen === "title" || game.screen === "over" || game.screen === "won") {
     if (game.unlocked.length > 1) show(game, "arm");
     else newRound(game, "shot", seed);
@@ -86,7 +88,20 @@ function levelUp(game: Game, events: GameEvent[]): void {
   if (game.screen !== "play") show(game, "play");
 }
 
-/** After a step or an unlock: pending unlocks first, then levels. */
+/** Empties the field for the next stage. Whatever crystals lay there are the player's. */
+function clearField(round: Round): void {
+  for (const crystal of round.crystals) round.crystalProgress += crystal.value;
+  round.crystals = [];
+  round.monsters = [];
+  round.shots = [];
+  round.rockets = [];
+  round.blades = [];
+  round.mines = [];
+  round.spawnTimer = SWARM.firstInterval;
+  round.stageCleared = false;
+}
+
+/** After a step or an unlock: pending unlocks first, then a cleared stage, then levels. */
 function reward(game: Game, events: GameEvent[]): void {
   if (game.round.pendingUnlocks > 0 && lockedWeapons(game).length) {
     show(game, "unlock");
@@ -96,6 +111,11 @@ function reward(game: Game, events: GameEvent[]): void {
   if (game.round.won) {
     game.bestTime = Math.max(game.bestTime, game.round.time);
     show(game, "won");
+    return;
+  }
+  if (game.round.stageCleared) {
+    clearField(game.round);
+    show(game, "cleared");
     return;
   }
   levelUp(game, events);

@@ -33,14 +33,15 @@ describe("spawning", () => {
     r.nextBossAt = 1e9;
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);
-    expect(r.spawnTimer).toBeCloseTo(1.15, 2);
+    expect(r.spawnTimer).toBeCloseTo(1.15 * 1.8, 2);
     r.time = 1000;
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);
-    expect(r.spawnTimer).toBeCloseTo(0.18);
+    expect(r.spawnTimer).toBeCloseTo(0.18 * 1.8);
   });
-  it("stops at 170 ordinary monsters", () => {
+  it("stops at 170 ordinary monsters in the last stage", () => {
     const r = quietRound();
+    r.stage = 10;
     for (let i = 0; i < 170; i++) addMonster(r, "blob", 500 + i, 500);
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);

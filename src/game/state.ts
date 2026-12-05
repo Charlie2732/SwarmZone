@@ -110,6 +110,8 @@ export interface Round {
   nextBossAt: number;
   stage: number;
   won: boolean;
+  /** A boss has fallen and the next stage has not been set up yet. */
+  stageCleared: boolean;
   player: Player;
   monsters: Monster[];
   weapons: Weapon[];
@@ -142,6 +144,7 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     nextBossAt: BOSS.after,
     stage: 1,
     won: false,
+    stageCleared: false,
     player: {
       x: 0,
       y: 0,

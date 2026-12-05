@@ -1,21 +1,29 @@
-/** The colours of space in one stage. Dark enough for figures to stand out. */
+import type { PropName } from "./props";
+
+/** The world of one stage. Dark enough for figures to stand out. */
 export interface Theme {
+  name: string;
   sky: string;
   nebula: [string, string, string];
   star: string;
+  /** Null in open space, otherwise the colour of the planet's surface. */
+  ground: string | null;
+  /** Lines in the surface: cracks, glowing seams or a street grid. */
+  lines: { kind: "cracks" | "grid"; colour: string } | null;
+  props: PropName[];
 }
 
 export const THEMES: Theme[] = [
-  { sky: "#0b0820", nebula: ["#4b2a9c", "#1f4fa8", "#7a2a86"], star: "#cfe4ff" },
-  { sky: "#12071f", nebula: ["#a3247e", "#4a2298", "#1d6f9a"], star: "#ffd6f4" },
-  { sky: "#04131c", nebula: ["#0f7f86", "#1b4c9a", "#2a8f6a"], star: "#c8fff2" },
-  { sky: "#170a14", nebula: ["#a34a1f", "#8c1f5c", "#5a2488"], star: "#ffe6c2" },
-  { sky: "#0a0a24", nebula: ["#2a38b8", "#8426a8", "#127f9e"], star: "#dcd6ff" },
-  { sky: "#06170f", nebula: ["#1c8a4a", "#12687a", "#4a5a1c"], star: "#d8ffd8" },
-  { sky: "#14131f", nebula: ["#55508a", "#2f5a80", "#7a4a74"], star: "#ffffff" },
-  { sky: "#1c060d", nebula: ["#a81f35", "#6b1658", "#8a4016"], star: "#ffd2d2" },
-  { sky: "#100420", nebula: ["#7a1fb8", "#c02a78", "#2a22a0"], star: "#f0d0ff" },
-  { sky: "#0a0206", nebula: ["#b3123c", "#4d0f8a", "#c25a12"], star: "#ffe9a8" },
+  { name: "DJUP RYMD", sky: "#0b0820", nebula: ["#4b2a9c", "#1f4fa8", "#7a2a86"], star: "#cfe4ff", ground: null, lines: null, props: [] },
+  { name: "ASTEROIDFÄLTET", sky: "#120b10", nebula: ["#7a4a2c", "#4a2c5c", "#8a5a1f"], star: "#ffe6c2", ground: null, lines: null, props: ["asteroid", "boulder"] },
+  { name: "ISPLANETEN", sky: "#10283f", nebula: ["#2f6f9c", "#4a8fb0", "#1f4a7a"], star: "#e8fbff", ground: "#14324a", lines: { kind: "cracks", colour: "#4f8fb5" }, props: ["icespike", "snowdrift"] },
+  { name: "ÖKENPLANETEN", sky: "#3a1d14", nebula: ["#8a4a20", "#6a2c18", "#9a6a2a"], star: "#ffd9a0", ground: "#43241a", lines: null, props: ["cactus", "bones", "boulder"] },
+  { name: "DJUNGELPLANETEN", sky: "#0b2418", nebula: ["#1c6a3a", "#125a4a", "#3a5a1c"], star: "#c8ffb0", ground: "#0f2a1c", lines: null, props: ["fern", "blossom", "boulder"] },
+  { name: "MÅNEN", sky: "#26252f", nebula: ["#55546a", "#3a4258", "#4a3f55"], star: "#ffffff", ground: "#2b2a36", lines: null, props: ["crater", "boulder"] },
+  { name: "SVAMPSKOGEN", sky: "#1d0f33", nebula: ["#5a2a8a", "#8a2a6a", "#2a3a8a"], star: "#e0c8ff", ground: "#21123a", lines: null, props: ["mushroom", "fern"] },
+  { name: "LAVAPLANETEN", sky: "#1c0807", nebula: ["#8a1f12", "#5a120a", "#a8480f"], star: "#ffb870", ground: "#220c0a", lines: { kind: "cracks", colour: "#e0561c" }, props: ["lavapool", "vent"] },
+  { name: "NEONSTADEN", sky: "#0b0624", nebula: ["#3a1a8a", "#8a1a7a", "#0f5a8a"], star: "#9affff", ground: "#0e0828", lines: { kind: "grid", colour: "#7a3ad0" }, props: ["tower", "hatch"] },
+  { name: "SVÄRMENS NÄSTE", sky: "#1a0612", nebula: ["#7a1238", "#4d0f5a", "#8a2a1c"], star: "#ffb0c0", ground: "#200a17", lines: { kind: "cracks", colour: "#8a2a58" }, props: ["pods", "bones", "tentacle"] },
 ];
 
 export const themeFor = (stage: number): Theme => THEMES[Math.min(Math.max(stage, 1), THEMES.length) - 1]!;

@@ -76,7 +76,8 @@ describe("unlocking", () => {
     expect(events).toContainEqual({ type: "unlock", id: "rocket" });
     expect(g.unlocked).toEqual(["shot", "rocket"]);
     expect(g.round.weapons.map((w) => w.id)).toEqual(["shot", "rocket"]);
-    expect(g.screen).toBe("play");
+    // a boss also ends the stage
+    expect(g.screen).toBe("cleared");
   });
   it("does not give a fifth weapon in the round", () => {
     const g = playing(["shot", "rocket", "laser", "lightning"]);

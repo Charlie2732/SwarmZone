@@ -63,6 +63,7 @@ export function commandForKey(screen: Screen, key: string): Command | null {
     case "title":
     case "over":
     case "won":
+    case "cleared":
       return confirm ? "start" : null;
     case "play":
       return pauseKey ? "pause" : null;
