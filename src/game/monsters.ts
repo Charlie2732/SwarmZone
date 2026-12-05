@@ -1,3 +1,4 @@
+import { hurtPlayer } from "./heroes";
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, MonsterKind, Round, View } from "./state";
@@ -9,6 +10,11 @@ export function createMonster(kind: MonsterKind, x: number, y: number, time: num
   const health = base.health * (1 + time / SWARM.healthGrowthTime) * (1 + STAGES.healthPerStage * earlier);
   const attacks = kind === "boss" && BOSS_ATTACKS[stage - 1]!.attacks.length > 0;
   return {
+    frozen: 0,
+    burning: 0,
+    burnWait: 0,
+    burnDamage: 0,
+    weakFlash: 0,
     attack: attacks ? { phase: "wait", timer: ATTACKS.firstWait, index: 0, aim: { x: 0, y: 0 }, trailTimer: 0 } : null,
     kind,
     tier: kind === "boss" ? 0 : TIERS_FROM.filter((from) => time >= from).length,
@@ -97,13 +103,18 @@ export function moveMonsters(round: Round, view: View, dt: number, events: GameE
     const dx = player.x - m.x;
     const dy = player.y - m.y;
     const distance = Math.hypot(dx, dy) || 1;
+    m.flash -= dt;
+    m.orbCooldown -= dt;
+    // frozen solid: it neither moves nor bites
+    if (m.frozen > 0) {
+      m.frozen = Math.max(0, m.frozen - dt);
+      continue;
+    }
     // a boss stands still while warning, and its charge moves it elsewhere
     if (!m.attack || m.attack.phase === "wait") {
       m.x += (dx / distance) * m.speed * dt;
       m.y += (dy / distance) * m.speed * dt;
     }
-    m.flash -= dt;
-    m.orbCooldown -= dt;
     if (distance < m.radius + 8) damage += m.contactDamage * dt * SWARM.contactFactor;
     // far behind: bring it around to the other side
     if (distance > tooFar) {
@@ -111,9 +122,6 @@ export function moveMonsters(round: Round, view: View, dt: number, events: GameE
       m.y = player.y + dy * 0.6;
     }
   }
-  if (damage > 0) {
-    player.health -= damage;
-    events.push({ type: "damaged", amount: damage });
-  }
+  if (damage > 0) hurtPlayer(round, damage, events);
   separate(round.monsters);
 }

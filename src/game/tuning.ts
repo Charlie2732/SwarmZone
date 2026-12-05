@@ -74,8 +74,28 @@ export const ATTACKS = {
   fire: { every: 0.45, life: 6, radius: 17, damage: 20 },
 };
 
+/** What sets the figures apart. Weapons and damage are the same. */
+export const HERO_STATS = {
+  astro: { health: 130, speed: 90, pickupReach: 45 },
+  nova: { health: 95, speed: 115, pickupReach: 110 },
+};
+
+/** Dutch's shield: seconds of protection once a hit is stopped, and seconds until the next. */
+export const SHIELD = { active: 1.5, recharge: 15 };
+
 /** Seconds into a stage, how far off it appears, how close to pick up, share of full health. */
 export const HEART = { after: 40, distance: 130, reach: 22, heals: 0.5 };
+
+/** Weapons taken from bosses. Damage is at the starting strength of the astronaut. */
+export const POWERS = {
+  ice: { fromStage: 3, delay: 2, range: 280, speed: 240, life: 1.3, count: 3, spread: 0.3, reach: 7, damage: 1, freeze: 1.8 },
+  slam: { fromStage: 6, delay: 4.5, trigger: 90, radius: 135, push: 60, damage: 2.5 },
+  fire: { fromStage: 8, delay: 1.3, range: 280, speed: 220, life: 1.4, count: 2, spread: 0.22, reach: 9, damage: 1, burn: 2.6, every: 0.4, burnDamage: 0.55 },
+};
+
+/** The boss of a stage takes extra damage from one of them. Only powers owned by then are of use. */
+export const WEAKNESS: Partial<Record<number, "ice" | "slam" | "fire">> = { 8: "ice", 9: "fire" };
+export const WEAK_FACTOR = 2;
 
 /** Ten stages, each ended by a boss that is stronger than the one before. */
 export const STAGES = { count: 10, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };

@@ -23,7 +23,7 @@ export type GameEvent =
   | { type: "lightning"; points: Point[] }
   | ({ type: "saw" } & Point)
   | ({ type: "mine" } & Point)
-  | ({ type: "blast"; radius: number } & Point)
+  | ({ type: "blast"; radius: number; slam?: true } & Point)
   | ({ type: "bossArrived" } & Point)
   | ({ type: "bossDefeated" } & Point)
   | { type: "stage"; stage: number }
@@ -33,4 +33,7 @@ export type GameEvent =
   | { type: "volley" }
   | { type: "heart" }
   | { type: "healed" }
+  | { type: "ice" }
+  | { type: "flame" }
+  | { type: "shield" }
   | { type: "gameOver" };

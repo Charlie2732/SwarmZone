@@ -1,4 +1,5 @@
 import { dropCrystal } from "./crystals";
+import { gainPower, powerOfStage } from "./powers";
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, Round, Shot, Vector } from "./state";
@@ -19,6 +20,8 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
   }
   round.player.health = Math.min(round.player.maxHealth, round.player.health + BOSS.heal);
   events.push({ type: "bossDefeated", x: m.x, y: m.y });
+  const power = powerOfStage(round.stage);
+  if (power) gainPower(round, power);
   if (round.stage >= STAGES.count) {
     round.won = true;
     events.push({ type: "victory" });

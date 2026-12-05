@@ -115,6 +115,9 @@ export function createSounds(initiallyOn: boolean) {
     volley: () => tone("sawtooth", 300, 90, 0.28, 0.18),
     heart: () => notes("triangle", [988, 1319], 0.12, 0.2, 0.22),
     healed: () => notes("triangle", [523, 659, 784, 1047, 1319], 0.07, 0.16, 0.24),
+    ice: () => tone("triangle", 1800, 900, 0.14, 0.13),
+    flame: () => tone("sawtooth", 260, 90, 0.18, 0.1),
+    shield: () => notes("square", [330, 660, 990], 0.05, 0.12, 0.14),
     victory: () => {
       notes("square", [523, 523, 523, 659, 784, 659, 784, 1047], 0.13, 0.22, 0.18);
       notes("triangle", [262, 330, 392, 523], 0.26, 0.4, 0.3);

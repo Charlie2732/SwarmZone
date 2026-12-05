@@ -5,7 +5,8 @@ import { songFor } from "./audio/songs";
 import { createSounds } from "./audio/sounds";
 import { WEAPON_IDS } from "./game/arms";
 import type { GameEvent } from "./game/events";
-import { advance, choose, chooseHero, createGame, lockedWeapons, pause, resume, showSplash, start, toTitle } from "./game/screens";
+import { createMonster } from "./game/monsters";
+import { advance, choose, chooseHero, createGame, lockedWeapons, pause, pickPower, resume, showSplash, start, swap, toTitle } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -13,7 +14,7 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
-import { testStage, wantsAllWeapons } from "./storage/testmode";
+import { testPowers, testStage, wantsAllWeapons } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -28,7 +29,8 @@ function browserStore(): Store | null {
 
 const allWeapons = wantsAllWeapons(location.search, import.meta.env.DEV);
 const startStage = testStage(location.search, import.meta.env.DEV);
-const testing = allWeapons || startStage !== null;
+const startPowers = testPowers(location.search, import.meta.env.DEV);
+const testing = allWeapons || startStage !== null || startPowers !== null;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
@@ -70,7 +72,26 @@ function newRoundStarted() {
     game.round.nextBossAt = 15;
     game.round.heartAt = 5;
   }
+  if (startPowers) tryPowers(startPowers);
   announceStage();
+}
+
+/** A tough astronaut with the powers, a crowd at once and a boss soon. */
+function tryPowers(powers: NonNullable<typeof startPowers>) {
+  const { round } = game;
+  round.powers = [...powers];
+  round.power = powers[0]!;
+  // unless a stage was asked for, one whose boss the first power is good against
+  round.stage = startStage ?? { ice: 8, slam: 6, fire: 9 }[powers[0]!];
+  round.time = 60;
+  round.nextBossAt = 75;
+  round.heartAt = 65;
+  round.player.health = round.player.maxHealth = 600;
+  round.player.damage *= 3;
+  for (let i = 0; i < 14; i++) {
+    const angle = (i / 14) * Math.PI * 2;
+    round.monsters.push(createMonster(i % 3 ? "blob" : "bat", Math.cos(angle) * (170 + (i % 4) * 30), Math.sin(angle) * (170 + (i % 4) * 30), 20));
+  }
 }
 
 /** Clears away what is left of the last stage and shows the name of this one. */
@@ -97,6 +118,10 @@ function run(command: Command) {
     pause(game);
   } else if (command === "resume") {
     resume(game);
+  } else if (command === "swap") {
+    swap(game);
+  } else if ("power" in command) {
+    pickPower(game, command.power);
   } else if ("hero" in command) {
     chooseHero(game, command.hero);
     save.hero = game.hero;
@@ -114,6 +139,7 @@ const controls = createControls(canvas, {
   view: () => view,
   cardCount: () => {
     if (game.screen === "arm") return WEAPON_IDS.length;
+    if (game.screen === "play" || game.screen === "cleared") return game.round.powers.length;
     return game.screen === "unlock" ? lockedWeapons(game).length : game.round.offered.length;
   },
   command: run,

@@ -1,4 +1,5 @@
 import type { GameEvent } from "./events";
+import { hurtPlayer } from "./heroes";
 import { createMonster } from "./monsters";
 import { random } from "./random";
 import type { Hostile, Monster, Round, Vector } from "./state";
@@ -45,7 +46,7 @@ function perform(round: Round, m: Monster, name: AttackName, events: GameEvent[]
     throwShots(round, m, "spit", fan(toward, ATTACKS.spit.count, ATTACKS.spit.spread), events);
   } else if (name === "slam") {
     events.push({ type: "explosion", x: m.x, y: m.y, radius: ATTACKS.slam.radius });
-    if (Math.hypot(player.x - m.x, player.y - m.y) < ATTACKS.slam.radius) hurt(round, ATTACKS.slam.damage * strength(round.stage), events);
+    if (Math.hypot(player.x - m.x, player.y - m.y) < ATTACKS.slam.radius) hurtPlayer(round, ATTACKS.slam.damage * strength(round.stage), events);
   } else if (name === "summon") {
     for (let i = 0; i < ATTACKS.summon.count; i++) {
       const angle = (i / ATTACKS.summon.count) * Math.PI * 2;
@@ -55,11 +56,6 @@ function perform(round: Round, m: Monster, name: AttackName, events: GameEvent[]
     }
     events.push({ type: "volley" });
   }
-}
-
-function hurt(round: Round, amount: number, events: GameEvent[]): void {
-  round.player.health -= amount;
-  events.push({ type: "damaged", amount });
 }
 
 function drive(round: Round, m: Monster, dt: number, events: GameEvent[]): void {
@@ -109,8 +105,8 @@ function hazards(round: Round, dt: number, events: GameEvent[]): void {
     h.y += h.vy * dt;
     h.life -= dt;
     if (!near(h, ATTACKS.shotReach)) return h.life > 0;
-    hurt(round, h.damage, events);
-    if (h.kind === "frost") player.slowed = ATTACKS.frost.slowTime;
+    // a shot stopped by the shield does not chill either
+    if (hurtPlayer(round, h.damage, events) && h.kind === "frost") player.slowed = ATTACKS.frost.slowTime;
     return false;
   });
   let burn = 0;
@@ -120,7 +116,7 @@ function hazards(round: Round, dt: number, events: GameEvent[]): void {
     if (f.life > 0 && near(f, ATTACKS.fire.radius)) burn = Math.max(burn, f.damage);
   }
   round.fires = round.fires.filter((f) => f.life > 0);
-  if (burn) hurt(round, burn * dt, events);
+  if (burn) hurtPlayer(round, burn * dt, events);
 }
 
 export function updateBosses(round: Round, dt: number, events: GameEvent[]): void {

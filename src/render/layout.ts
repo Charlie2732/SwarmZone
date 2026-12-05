@@ -41,11 +41,22 @@ export function cardRects(view: View, count: number): Rect[] {
 
 /** The two figures on the title screen. */
 export function heroRects(view: View): Rect[] {
-  return [-100, 8].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 65, w: 92, h: 84 }));
+  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 62, w: 136, h: 154 }));
 }
 
 /** "Change figure" on the result screens. */
 export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: view.height / 2 + 112, w: 160, h: 36 });
+
+/** Switches boss weapon during play, under the right thumb. */
+export const swapButton = (view: View): Rect => ({ x: view.width - 78, y: view.height - 78, w: 66, h: 66 });
+
+/** The boss weapons to choose from when a stage is cleared. */
+export function powerRects(view: View, count: number): Rect[] {
+  const gap = 8;
+  const w = Math.min(104, (view.width - 24 - gap * (count - 1)) / count);
+  const left = view.width / 2 - (w * count + gap * (count - 1)) / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: left + i * (w + gap), y: view.height / 2 + 100, w, h: 52 }));
+}
 
 /** Weapon cards: a column in portrait, rows of three in landscape. */
 export function gridRects(view: View, count: number): Rect[] {
@@ -83,11 +94,14 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
     case "over":
     case "won":
       return contains(heroButton(view), p) ? "title" : "start";
-    case "cleared":
-      return "start";
+    case "cleared": {
+      const power = powerRects(view, cards).findIndex((r) => contains(r, p));
+      return power < 0 ? "start" : { power };
+    }
     case "pause":
       return "resume";
     case "play":
+      if (cards > 1 && contains(swapButton(view), p)) return "swap";
       return contains(pauseButton(view), p) ? "pause" : "steer";
     case "arm":
     case "unlock":

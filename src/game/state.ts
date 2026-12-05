@@ -1,6 +1,8 @@
 import type { Weapon, WeaponId } from "./arms";
+import type { Hero } from "./heroes";
+import type { PowerId } from "./powers";
 import { createRng, type Rng } from "./random";
-import { BOSS, LEVELS, PLAYER, HEART } from "./tuning";
+import { BOSS, LEVELS, PLAYER, HEART, HERO_STATS } from "./tuning";
 import type { ChoiceId, UpgradeId } from "./upgrades";
 
 export interface Vector {
@@ -62,7 +64,25 @@ export interface Fire {
   damage: number;
 }
 
+export interface Bolt {
+  kind: "ice" | "fire";
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  damage: number;
+}
+
 export interface Monster {
+  /** Seconds left of standing frozen. */
+  frozen: number;
+  /** Seconds left of being alight, until the next bite of it, and what a bite takes. */
+  burning: number;
+  burnWait: number;
+  burnDamage: number;
+  /** Seconds left of showing that its weakness was hit. */
+  weakFlash: number;
   /** Set for a boss that has attacks. */
   attack: BossAttack | null;
   kind: MonsterKind;
@@ -157,6 +177,16 @@ export interface Round {
   mines: Mine[];
   crystals: Crystal[];
   hostiles: Hostile[];
+  /** Collected from bosses; one of them is active. */
+  /** The figure played; none gives the plain astronaut without any strength of its own. */
+  hero: Hero | null;
+  /** Seconds of protection left, and until the shield can work again. */
+  shieldTime: number;
+  shieldWait: number;
+  powers: PowerId[];
+  power: PowerId | null;
+  powerWait: Record<PowerId, number>;
+  bolts: Bolt[];
   heart: Vector | null;
   /** When the heart of this stage appears; Infinity once it has. */
   heartAt: number;
@@ -167,8 +197,12 @@ export interface Round {
 
 export const nextCrystalsNeeded = (previous: number): number => Math.round(previous * LEVELS.growth + LEVELS.extra);
 
-export function createRound(seed: number, weapon: WeaponId = "shot", available: readonly WeaponId[] = ["shot"]): Round {
+export function createRound(seed: number, weapon: WeaponId = "shot", available: readonly WeaponId[] = ["shot"], hero: Hero | null = null): Round {
+  const stats = hero ? HERO_STATS[hero] : PLAYER;
   return {
+    hero,
+    shieldTime: 0,
+    shieldWait: 0,
     rng: createRng(seed),
     time: 0,
     kills: 0,
@@ -185,16 +219,16 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     player: {
       x: 0,
       y: 0,
-      health: PLAYER.health,
-      maxHealth: PLAYER.health,
-      speed: PLAYER.speed,
+      health: stats.health,
+      maxHealth: stats.health,
+      speed: stats.speed,
       shotDelay: PLAYER.shotDelay,
       shotsPerVolley: PLAYER.shotsPerVolley,
       damage: PLAYER.damage,
       pierce: 0,
       orbs: 0,
       blastStep: 0,
-      pickupReach: PLAYER.pickupReach,
+      pickupReach: stats.pickupReach,
       facing: 1,
       slowed: 0,
     },
@@ -208,6 +242,10 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     mines: [],
     crystals: [],
     hostiles: [],
+    powers: [],
+    power: null,
+    powerWait: { ice: 0, slam: 0, fire: 0 },
+    bolts: [],
     heart: null,
     heartAt: HEART.after,
     fires: [],

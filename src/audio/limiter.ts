@@ -24,6 +24,9 @@ export const SOUND_RULES = {
   volley: { gap: 0.2, voices: 2, length: 0.3 },
   heart: { gap: 1, voices: 1, length: 0.5 },
   healed: { gap: 0.2, voices: 1, length: 0.5 },
+  ice: { gap: 0.2, voices: 2, length: 0.2 },
+  flame: { gap: 0.2, voices: 2, length: 0.2 },
+  shield: { gap: 1, voices: 1, length: 0.35 },
 };
 
 export type SoundName = keyof typeof SOUND_RULES;

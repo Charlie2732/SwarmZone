@@ -2,6 +2,7 @@ import { addWeapon } from "./arsenal";
 import { MAX_WEAPONS, WEAPON_IDS, type WeaponId } from "./arms";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
+import { nextPower } from "./powers";
 import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
@@ -64,7 +65,7 @@ const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 
 function newRound(game: Game, weapon: WeaponId, seed: number): void {
   game.lastWeapon = weapon;
-  game.round = createRound(seed, weapon, game.unlocked);
+  game.round = createRound(seed, weapon, game.unlocked, game.hero);
   show(game, "play");
 }
 
@@ -78,6 +79,17 @@ export function start(game: Game, seed: number): void {
     if (game.unlocked.length > 1) show(game, "arm");
     else newRound(game, "shot", seed);
   }
+}
+
+/** Switches boss weapon during play. */
+export function swap(game: Game): void {
+  if (game.screen === "play") nextPower(game.round);
+}
+
+/** Chooses the boss weapon for the next stage. */
+export function pickPower(game: Game, index: number): void {
+  const id = game.round.powers[index];
+  if (id && game.screen === "cleared" && !locked(game)) game.round.power = id;
 }
 
 export function pause(game: Game): void {
@@ -115,9 +127,11 @@ function clearField(round: Round): void {
   round.mines = [];
   round.hostiles = [];
   round.fires = [];
+  round.bolts = [];
   round.heart = null;
   round.heartAt = round.time + HEART.after;
   round.player.slowed = 0;
+  round.shieldTime = 0;
   round.spawnTimer = SWARM.firstInterval;
   round.stageCleared = false;
 }

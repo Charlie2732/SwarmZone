@@ -20,6 +20,8 @@ export interface Ring {
   life: number;
   /** Set for explosions, which stay where they happened; a shock wave follows the player. */
   colour?: "coral";
+  /** The ground slam is heavier than the ordinary shock wave. */
+  heavy?: true;
 }
 
 /** A short-lived line: a laser beam or a lightning bolt. */
@@ -93,7 +95,11 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         }
         break;
       case "blast":
-        fx.rings.push({ x: e.x, y: e.y, radius: e.radius, life: EFFECT.ringTime });
+        fx.rings.push({ x: e.x, y: e.y, radius: e.radius, life: EFFECT.ringTime, ...(e.slam && { heavy: true }) });
+        if (e.slam) {
+          burst(fx, e, "gold", 36, 260, rand);
+          shake(fx, 4, 0.2);
+        }
         break;
       case "explosion":
         fx.rings.push({ x: e.x, y: e.y, radius: e.radius, life: EFFECT.ringTime, colour: "coral" });

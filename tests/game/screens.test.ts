@@ -34,6 +34,8 @@ describe("screens", () => {
   });
   it("ends the round at zero health and keeps the best time", () => {
     const g = playing();
+    // past the shield of the default figure
+    g.round.shieldWait = 9;
     g.round.time = 50;
     g.round.player.health = 0.01;
     addMonster(g.round, "blob", 0, 0);
@@ -59,7 +61,7 @@ describe("screens", () => {
     wait(g, 0.6);
     start(g, 6);
     expect(g.screen).toBe("play");
-    expect(g.round.player.health).toBe(100);
+    expect(g.round.player.health).toBe(g.round.player.maxHealth);
   });
   it("lets death win over a level gained at the same moment", () => {
     const g = playing();
@@ -109,6 +111,6 @@ describe("level up", () => {
     g.round.player.health = 3;
     g.round.crystalProgress = 5;
     wait(g, DT);
-    expect([g.screen, g.round.player.health]).toEqual(["play", 100]);
+    expect([g.screen, g.round.player.health]).toEqual(["play", g.round.player.maxHealth]);
   });
 });

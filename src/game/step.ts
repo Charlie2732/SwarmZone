@@ -2,9 +2,11 @@ import { moveHazards, updateWeapons } from "./arsenal";
 import { updateBosses } from "./bossAttacks";
 import { collectCrystals } from "./crystals";
 import { updateHeart } from "./heart";
+import { updateShield } from "./heroes";
 import type { GameEvent } from "./events";
 import { moveMonsters, updateSpawning } from "./monsters";
 import { movePlayer } from "./player";
+import { updatePowers } from "./powers";
 import type { Round, Vector, View } from "./state";
 import { moveShots, updateBlast, updateOrbs } from "./weapons";
 
@@ -18,6 +20,7 @@ export function step(round: Round, move: Vector, view: View, dt: number): GameEv
   moveShots(round, dt, events);
   moveHazards(round, dt, events);
   updateBlast(round, dt, events);
+  updatePowers(round, dt, events);
   updateBosses(round, dt, events);
   moveMonsters(round, view, dt, events);
   updateOrbs(round, dt, events);
@@ -25,5 +28,6 @@ export function step(round: Round, move: Vector, view: View, dt: number): GameEv
   round.shots = round.shots.filter((s) => s.timeLeft > 0);
   collectCrystals(round, dt, events);
   updateHeart(round, events);
+  updateShield(round, dt);
   return events;
 }

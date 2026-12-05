@@ -61,7 +61,7 @@ describe("taps", () => {
     expect(commandForTap("play", middle(soundButton(tall)), tall, 0)).toBe("mute");
   });
   it("starts, resumes and restarts, but the sound button only mutes", () => {
-    expect(commandForTap("title", { x: 100, y: 400 }, tall, 0)).toBe("start");
+    expect(commandForTap("title", { x: 100, y: 500 }, tall, 0)).toBe("start");
     expect(commandForTap("pause", { x: 100, y: 400 }, tall, 0)).toBe("resume");
     expect(commandForTap("over", { x: 100, y: 400 }, tall, 0)).toBe("start");
     for (const screen of ["title", "pause"] as const) {

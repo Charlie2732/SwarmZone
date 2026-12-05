@@ -18,25 +18,28 @@ function astronaut(frame: number, girl = false): Grid {
   const g = blank(18, 21);
   const stride = frame ? 1 : 0;
   // backpack behind
-  rect(g, 2, 10, 3, 6, GEAR[1]);
-  rect(g, 2, 10, 3, 1, GEAR[3]);
+  rect(g, girl ? 4 : 2, 10, girl ? 2 : 3, girl ? 5 : 6, GEAR[1]);
+  rect(g, girl ? 4 : 2, 10, girl ? 2 : 3, 1, GEAR[3]);
   // legs and boots
-  rect(g, 6 - stride, 16, 3, 2 + (frame ? 0 : 1), suit[1]);
-  rect(g, 10 + stride, 16, 3, 2 + (frame ? 1 : 0), suit[2]);
-  rect(g, 6 - stride, 18 + (frame ? 0 : 1), 3, 1, trim);
-  rect(g, 10 + stride, 18 + (frame ? 1 : 0), 3, 1, trim);
+  const leg = girl ? 2 : 3;
+  const left = girl ? 7 : 6;
+  rect(g, left - stride, 16, leg, 2 + (frame ? 0 : 1), suit[1]);
+  rect(g, 10 + stride, 16, leg, 2 + (frame ? 1 : 0), suit[2]);
+  rect(g, left - stride, 18 + (frame ? 0 : 1), leg, 1, trim);
+  rect(g, 10 + stride, 18 + (frame ? 1 : 0), leg, 1, trim);
   // body and head
-  ellipse(g, 9.5, 13.5, 4.8, 4, suit);
+  ellipse(g, 9.5, 13.5, girl ? 3 : 4.8, 4, suit);
   // a ponytail swinging behind the helmet
-  if (girl) ellipse(g, 3.4, 9.5 + stride, 2.4, 3.6, HAIR);
-  ellipse(g, 9.5, 6.5, 6.2, 5.8, suit);
+  if (girl) ellipse(g, 3.8, 9.5 + stride, 2.2, 3.8, HAIR);
+  ellipse(g, 9.5, 6.5, girl ? 5.6 : 6.2, girl ? 5.4 : 5.8, suit);
   ellipse(g, 11, 6.5, 4.4, 3.6, VISOR);
   dots(g, "#aef6ff", [9, 5], [10, 4], [11, 4]);
   dots(g, "#ff77c8", [13, 8], [12, 9]);
   // arm, chest panel and aerial
-  rect(g, 12, 12 + stride, 3, 2, suit[2]);
-  dots(g, trim, [15, 12 + stride], [15, 13 + stride]);
-  rect(g, 8, 12, 4, 3, GEAR[0]);
+  rect(g, girl ? 11 : 12, 12 + stride, 3, girl ? 1 : 2, suit[2]);
+  if (girl) dots(g, trim, [14, 12 + stride]);
+  else dots(g, trim, [15, 12 + stride], [15, 13 + stride]);
+  rect(g, 8, 12, girl ? 3 : 4, girl ? 2 : 3, GEAR[0]);
   dots(g, "#4dffe0", [9, 13]);
   dots(g, "#ffd24a", [10, 13]);
   if (girl) {
