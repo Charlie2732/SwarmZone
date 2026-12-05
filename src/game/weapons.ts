@@ -3,11 +3,16 @@ import { gainPower, powerOfStage } from "./powers";
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, Round, Shot, Vector } from "./state";
-import { BLAST, BOSS, FLASH_TIME, MONSTERS, ORBS, SHOT, STAGES } from "./tuning";
+import { BLAST, BOSS, FLASH_TIME, MONSTERS, ORBS, SHOT, STAGES, VEX } from "./tuning";
 
 function defeat(round: Round, m: Monster, events: GameEvent[]): void {
   round.kills++;
   events.push({ type: "kill", kind: m.kind, tier: m.tier, x: m.x, y: m.y });
+  const { player } = round;
+  if (round.hero === "vex" && round.kills % VEX.healEvery === 0 && player.health < player.maxHealth) {
+    player.health = Math.min(player.maxHealth, player.health + VEX.heal);
+    events.push({ type: "leech", x: m.x, y: m.y, toX: player.x, toY: player.y });
+  }
   if (m.kind !== "boss") {
     dropCrystal(round, m.x, m.y, m.crystalValue);
     return;

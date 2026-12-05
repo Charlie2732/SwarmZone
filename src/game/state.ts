@@ -2,7 +2,7 @@ import type { Weapon, WeaponId } from "./arms";
 import type { Hero } from "./heroes";
 import type { PowerId } from "./powers";
 import { createRng, type Rng } from "./random";
-import { BOSS, LEVELS, PLAYER, HEART, HERO_STATS, STAGE_BOMB } from "./tuning";
+import { BOSS, LEVELS, PLAYER, HEART, HERO_STATS, STAGE_BOMB, VEX } from "./tuning";
 import type { ChoiceId, UpgradeId } from "./upgrades";
 
 export interface Vector {
@@ -155,6 +155,8 @@ export interface Round {
   time: number;
   kills: number;
   bossKills: number;
+  /** Monsters blown up by the bombs of the stages. */
+  bombKills: number;
   /** The figure's own level, and its strength: seconds left of it, until it can work again, until the next shock. */
   mastery: number;
   superTime: number;
@@ -216,6 +218,7 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     time: 0,
     kills: 0,
     bossKills: 0,
+    bombKills: 0,
     mastery: 1,
     superTime: 0,
     superWait: 0,
@@ -238,7 +241,7 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
       speed: stats.speed,
       shotDelay: PLAYER.shotDelay,
       shotsPerVolley: PLAYER.shotsPerVolley,
-      damage: PLAYER.damage,
+      damage: PLAYER.damage * (hero === "vex" ? VEX.damage : 1),
       pierce: 0,
       orbs: 0,
       blastStep: 0,
@@ -248,7 +251,8 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
       slowed: 0,
     },
     monsters: [],
-    weapons: [{ id: weapon, step: 1, timer: 0 }],
+    // the third figure brings lightning along with its eye beams
+    weapons: (hero === "vex" ? [weapon, "lightning" as const] : [weapon]).map((id) => ({ id, step: 1, timer: 0 })),
     available: [...available],
     shots: [],
     rockets: [],

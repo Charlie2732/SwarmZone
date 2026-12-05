@@ -37,8 +37,9 @@ const figure = (frames: Grid[]) => ({
 
 export function createSprites() {
   return {
-    heroes: { astro: ART.astronaut.map(image), nova: ART.nova.map(image) },
-    veterans: { astro: ART.goldAstronaut.map(image), nova: ART.tealNova.map(image) },
+    heroes: { astro: ART.astronaut.map(image), nova: ART.nova.map(image), vex: ART.vex.map(image) },
+    veterans: { astro: ART.goldAstronaut.map(image), nova: ART.tealNova.map(image), vex: ART.earnedVex.map(image) },
+    vexShadow: image(silhouette(ART.vex[0]!, "#0a0716")),
     blob: ART.blob.map(figure),
     tank: ART.tank.map(figure),
     bat: ART.bat.map(figure),

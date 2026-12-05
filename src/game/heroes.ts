@@ -4,11 +4,11 @@ import type { Round } from "./state";
 import { SHIELD } from "./tuning";
 
 /** The figures to play as. The ids are what is saved; the names are what is shown. */
-export const HEROES = ["astro", "nova"] as const;
+export const HEROES = ["astro", "nova", "vex"] as const;
 
 export type Hero = (typeof HEROES)[number];
 
-export const HERO_NAMES: Record<Hero, string> = { astro: "DUTCH", nova: "RIPLEY" };
+export const HERO_NAMES: Record<Hero, string> = { astro: "DUTCH", nova: "RIPLEY", vex: "VEX" };
 
 /** All harm to the player comes through here. A shield may stop it; true if it got through. */
 export function hurtPlayer(round: Round, amount: number, events: GameEvent[]): boolean {

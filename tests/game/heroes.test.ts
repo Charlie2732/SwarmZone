@@ -57,8 +57,8 @@ describe("choice of figure", () => {
     }
   });
   it("can be made with the keyboard", () => {
-    expect(commandForKey("title", "arrowleft")).toEqual({ hero: 0 });
-    expect(commandForKey("title", "arrowright")).toEqual({ hero: 1 });
+    expect(commandForKey("title", "arrowleft")).toEqual({ turn: -1 });
+    expect(commandForKey("title", "arrowright")).toEqual({ turn: 1 });
     expect(commandForKey("over", "f")).toBe("title");
     expect(commandForKey("play", "arrowleft")).toBeNull();
   });

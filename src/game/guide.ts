@@ -1,5 +1,5 @@
 /** What the guide says. Lines are short enough for a narrow phone. */
-import { BOSS, CRYSTALS, MASTERY, STAGES } from "./tuning";
+import { BOSS, CRYSTALS, MASTERY, STAGES, VEX } from "./tuning";
 
 export interface GuidePage {
   title: string;
@@ -110,6 +110,19 @@ export const GUIDE: readonly GuidePage[] = [
       `Nivå 7: +${MASTERY.speed * 100} % fart`,
       "Nivå 10: Dutch blir odödlig en stund,",
       "Ripley rusar med blixtar",
+    ],
+  },
+  {
+    title: "VEX OCH UTMÄRKELSER",
+    lines: [
+      `Klara alla ${VEX.unlockStage} banor så får du VEX.`,
+      "VEX är stark och snabb, och börjar",
+      "med ögonstrålar och blixt.",
+      `Var ${VEX.healEvery}:e dödat monster ger liv.`,
+      "Nivå 10: ett vrål slår undan monstren.",
+      "",
+      "UTMÄRKELSER: knappen på menyn (U).",
+      "Åtta mål, en stjärna för varje.",
     ],
   },
 ];

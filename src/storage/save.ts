@@ -1,3 +1,4 @@
+import { AWARD_IDS, noProgress, type Progress } from "../game/awards";
 import { HEROES, type Hero } from "../game/heroes";
 import { noExperience, type Experience } from "../game/mastery";
 
@@ -10,11 +11,12 @@ export interface SaveData {
   musicOn: boolean;
   hero: Hero;
   xp: Experience;
+  progress: Progress;
 }
 
 export type Store = Pick<Storage, "getItem" | "setItem">;
 
-const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro", xp: noExperience() });
+const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro", xp: noExperience(), progress: noProgress() });
 
 /** Saved text is untrusted: every field is checked and falls back to its default. */
 export function parseSave(text: string | null): SaveData {
@@ -38,7 +40,23 @@ export function parseSave(text: string | null): SaveData {
     const earned = xp?.[hero];
     if (typeof earned === "number" && Number.isInteger(earned) && earned >= 0) save.xp[hero] = earned;
   }
+  save.progress = parseProgress(record.progress);
+  if (save.hero === "vex" && !save.progress.vex) save.hero = "astro";
   return save;
+}
+
+const count = (value: unknown): number => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0);
+
+function parseProgress(value: unknown): Progress {
+  const record = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  return {
+    awards: AWARD_IDS.filter((id) => list(record.awards).includes(id)),
+    kills: count(record.kills),
+    bombKills: count(record.bombKills),
+    cleared3: HEROES.filter((hero) => hero !== "vex" && list(record.cleared3).includes(hero)),
+    vex: record.vex === true,
+  };
 }
 
 export function loadSave(store: Store | null): SaveData {

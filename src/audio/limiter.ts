@@ -30,6 +30,9 @@ export const SOUND_RULES = {
   flame: { gap: 0.2, voices: 2, length: 0.2 },
   shield: { gap: 1, voices: 1, length: 0.35 },
   super: { gap: 1, voices: 1, length: 0.6 },
+  leech: { gap: 0.3, voices: 1, length: 0.2 },
+  award: { gap: 0.4, voices: 1, length: 0.5 },
+  unlocked: { gap: 1, voices: 1, length: 1.2 },
 };
 
 export type SoundName = keyof typeof SOUND_RULES;

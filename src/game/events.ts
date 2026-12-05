@@ -1,3 +1,4 @@
+import type { AwardId } from "./awards";
 import type { MonsterKind } from "./state";
 import type { ChoiceId } from "./upgrades";
 
@@ -37,4 +38,9 @@ export type GameEvent =
   | { type: "flame" }
   | { type: "shield" }
   | { type: "super" }
+  /** The third figure takes health from a monster it killed. */
+  | ({ type: "leech"; toX: number; toY: number } & Point)
+  | { type: "award"; id: AwardId }
+  /** The third figure can now be played. */
+  | { type: "unlocked" }
   | { type: "gameOver" };

@@ -7,6 +7,7 @@ import { POWER_NAMES, powerOfStage } from "../game/powers";
 import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
 import { HERO_STATS } from "../game/tuning";
 import { GUIDE } from "../game/guide";
+import { AWARD_IDS, AWARDS } from "../game/awards";
 import { LEVEL_CAP, levelOf, rewardAt, statsAt, xpToReach } from "../game/mastery";
 import { STICK, type Stick } from "../input/movement";
 import { BOSS_COLOURS } from "./art";
@@ -18,7 +19,7 @@ import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats,
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { awardsButton, cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -88,7 +89,7 @@ function circle(g: G, x: number, y: number, r: number, colour: string, fill: boo
 
 let sky: ReturnType<typeof createBackground> | null = null;
 
-const HERO_LIGHT: Record<Hero, string> = { astro: "#3fd8ff", nova: "#ff5fc0" };
+const HERO_LIGHT: Record<Hero, string> = { astro: "#3fd8ff", nova: "#ff5fc0", vex: "#9bff4a" };
 
 const HEART_ROWS = [".kk...kk.", "krrk.krrk", "krwrkrrrk", "krrrrrrrk", ".krrrrrk.", "..krrrk..", "...krk...", "....k...."];
 
@@ -281,14 +282,17 @@ function rocketsAndBlades(g: G, round: Round, time: number) {
 }
 
 function shots(g: G, round: Round) {
+  // the third figure shoots beams from its eyes
+  const beam = round.hero === "vex";
+  const length = beam ? 20 : 9;
   for (const s of round.shots) {
     const speed = Math.hypot(s.vx, s.vy) || 1;
-    glow(g, s.x, s.y, 12, "#ffb13c", 0.8);
-    g.strokeStyle = C.gold;
+    glow(g, s.x, s.y, 12, beam ? "#ff4a2a" : "#ffb13c", 0.8);
+    g.strokeStyle = beam ? "#ff5a36" : C.gold;
     g.lineWidth = 4;
     g.lineCap = "round";
     g.beginPath();
-    g.moveTo(s.x - (s.vx / speed) * 9, s.y - (s.vy / speed) * 9);
+    g.moveTo(s.x - (s.vx / speed) * length, s.y - (s.vy / speed) * length);
     g.lineTo(s.x, s.y);
     g.stroke();
     box(g, s.x - 1.5, s.y - 1.5, 3, 3, C.cream);
@@ -325,7 +329,9 @@ function astronaut(g: G, scene: Scene, sprites: Sprites) {
     box(g, -15, 8, 5, flame, C.gold);
     box(g, -14, 8, 3, flame * 0.55, C.cream);
   }
-  g.drawImage(image, -image.width, -image.height, image.width * 2, image.height * 2);
+  // the third figure has a finer drawing, shown at its own size
+  if (scene.game.hero === "vex") g.drawImage(image, -image.width / 2, -30);
+  else g.drawImage(image, -image.width, -image.height, image.width * 2, image.height * 2);
   g.restore();
 }
 
@@ -349,7 +355,7 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   sky ??= createBackground();
   const camera = { x: player.x - shake.x, y: player.y - shake.y };
   // the title screen drifts slowly through space
-  const menu = game.screen === "title" || game.screen === "guide";
+  const menu = game.screen === "title" || game.screen === "guide" || game.screen === "awards";
   if (menu) camera.x += scene.clock * 20;
   sky(g, view, camera, themeFor(menu ? 1 : round.stage), scene.clock);
   if (menu) return;
@@ -636,8 +642,9 @@ function strength(g: G, round: Round, time: number) {
   if (round.superTime <= 0) return;
   const { x, y } = round.player;
   const dutch = round.hero === "astro";
-  glow(g, x, y, 62, dutch ? "#ffd24a" : "#5ff0ff", 0.75);
-  g.strokeStyle = dutch ? "#fff0a8" : "#d8fdff";
+  const roar = round.hero === "vex";
+  glow(g, x, y, 62, dutch ? "#ffd24a" : roar ? "#9bff4a" : "#5ff0ff", 0.75);
+  g.strokeStyle = dutch ? "#fff0a8" : roar ? "#e4ffc8" : "#d8fdff";
   g.lineWidth = dutch ? 4 : 2;
   g.beginPath();
   if (dutch) g.arc(x, y, 28 + Math.sin(time * 12) * 2, 0, Math.PI * 2);
@@ -654,17 +661,39 @@ function strength(g: G, round: Round, time: number) {
 
 /** One measure of a figure, as a bar against the better of the two. */
 function measure(g: G, r: Rect, y: number, label: string, value: number, most: number, colour: string) {
-  text(g, label, r.x + 10, y + 7, 11, C.stone, "left");
-  bar(g, r.x + 46, y, r.w - 82, 7, value / most, colour, colour);
-  text(g, String(value), r.x + r.w - 9, y + 7, 11, C.cream, "right");
+  text(g, label, r.x + 7, y + 7, 11, C.stone, "left");
+  bar(g, r.x + 37, y, r.w - 66, 7, value / most, colour, colour);
+  text(g, String(value), r.x + r.w - 6, y + 7, 11, C.cream, "right");
 }
 
-/** The two figures to choose between, with what sets them apart. */
+/** The third figure before it is unlocked: a dark shape, a padlock and what it takes. */
+function lockedCard(g: G, r: Rect, sprites: Sprites) {
+  const middle = r.x + r.w / 2;
+  panel(g, r, "#3b3366", false);
+  const shape = sprites.vexShadow;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(shape, middle - shape.width * 0.65, r.y + 8, shape.width * 1.3, shape.height * 1.3);
+  box(g, middle - 11, r.y + 40, 22, 17, C.gold);
+  g.strokeStyle = C.gold;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(middle, r.y + 40, 7, Math.PI, 0);
+  g.stroke();
+  box(g, middle - 2, r.y + 45, 4, 7, C.ink);
+  text(g, "? ? ?", middle, r.y + 99, 16, C.cream);
+  text(g, "Klara spelet", middle, r.y + 119, 12, C.gold);
+}
+
+/** The figures to choose between, with what sets them apart. */
 function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   const stats = (id: Hero) => statsAt(levelOf(game.xp[id]), HERO_STATS[id]);
-  const best = (pick: "health" | "speed") => Math.round(Math.max(...HEROES.map((id) => stats(id)[pick])));
+  const best = (pick: "health" | "speed") => Math.round(Math.max(...HEROES.filter((id) => id !== "vex" || game.progress.vex).map((id) => stats(id)[pick])));
   heroRects(view).forEach((r, i) => {
     const id = HEROES[i]!;
+    if (id === "vex" && !game.progress.vex) {
+      lockedCard(g, r, sprites);
+      return;
+    }
     const chosen = id === game.hero;
     const middle = r.x + r.w / 2;
     panel(g, r, chosen ? HERO_LIGHT[id] : "#3b3366", chosen);
@@ -674,7 +703,8 @@ function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number)
     if (chosen) glow(g, middle, r.y + 30, 38, HERO_LIGHT[id], 0.45);
     g.imageSmoothingEnabled = false;
     g.globalAlpha = chosen ? 1 : 0.85;
-    g.drawImage(image, middle - image.width * 1.25, r.y + 3 + float, image.width * 2.5, image.height * 2.5);
+    const size = id === "vex" ? 1.15 : 2.5;
+    g.drawImage(image, middle - (image.width * size) / 2, r.y + 3 + float, image.width * size, image.height * size);
     g.globalAlpha = 1;
     text(g, HERO_NAMES[id], middle, r.y + 75, 16, chosen ? C.cream : C.stone);
     measure(g, r, r.y + 83, "LIV", stats(id).health, best("health"), C.coral);
@@ -780,6 +810,46 @@ function gameOver(g: G, game: Game, view: View) {
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
   experience(g, game, view);
+  unlockedNote(g, game, view.width / 2, view.height / 2 - 142);
+}
+
+function unlockedNote(g: G, game: Game, x: number, y: number) {
+  if (game.unlockedNow) neon(g, "VEX ÄR UPPLÅST!", x, y, 22, "#d8ffb0", "#3f9a1a");
+}
+
+/** New awards, one under the other. */
+function notices(g: G, effects: Effects, view: View, top: number) {
+  effects.notices.forEach((n, i) => {
+    g.globalAlpha = Math.min(1, n.life * 2);
+    neon(g, n.text, view.width / 2, top + i * 22, 16, C.gold, "#ff2f9a");
+    g.globalAlpha = 1;
+  });
+}
+
+/** The way to the awards, beside the guide. */
+function awardsEntry(g: G, game: Game) {
+  const r = awardsButton;
+  panel(g, r, C.gold, false);
+  text(g, `★ ${game.progress.awards.length}/${AWARD_IDS.length}`, r.x + r.w / 2, r.y + 23, 14, C.gold);
+}
+
+function awardsScreen(g: G, game: Game, view: View) {
+  const x = view.width / 2;
+  const { back } = guideButtons(view);
+  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.88)");
+  const row = Math.min(36, (back.y - 62) / AWARD_IDS.length);
+  const top = Math.max(0, (back.y - 62 - row * AWARD_IDS.length) / 2);
+  neon(g, "UTMÄRKELSER", x, top + 32, 23, C.gold, "#ff2f9a");
+  AWARD_IDS.forEach((id, i) => {
+    const y = top + 46 + i * row;
+    const has = game.progress.awards.includes(id);
+    panel(g, { x: x - 150, y, w: 300, h: row - 3 }, has ? C.gold : "#3b3366", false);
+    text(g, has ? "★" : "☆", x - 132, y + row / 2 + 5, 18, has ? C.gold : C.stone);
+    text(g, AWARDS[id].name, x - 112, y + row / 2 - 3, 12, has ? C.cream : C.stone, "left");
+    text(g, AWARDS[id].text, x - 112, y + row / 2 + 9, 10, has ? C.gold : C.stone, "left");
+  });
+  panel(g, back, C.pink, false);
+  text(g, "TILLBAKA", back.x + back.w / 2, back.y + 25, 14, C.cream);
 }
 
 function changeHero(g: G, view: View) {
@@ -799,6 +869,7 @@ function victory(g: G, game: Game, view: View) {
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
   experience(g, game, view);
+  unlockedNote(g, game, x, y - 142);
 }
 
 /** After a boss: the next world already shows behind the card. */
@@ -842,9 +913,14 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     guideScreen(g, game, view);
     return;
   }
+  if (game.screen === "awards") {
+    awardsScreen(g, game, view);
+    return;
+  }
   if (game.screen === "title") {
     title(g, game, view, sprites, scene.clock);
     guideEntry(g);
+    awardsEntry(g, game);
     drawSoundButton(g, view, soundOn, true, true);
     drawMusicButton(g, view, musicOn, true, true);
     drawFullscreenButton(g, view, scene.fullscreen, true);
@@ -886,4 +962,6 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   } else {
     gameOver(g, game, view);
   }
+  if (game.screen === "play") notices(g, effects, view, 112);
+  else if (game.screen === "cleared") notices(g, effects, view, 18);
 }

@@ -1,4 +1,5 @@
 import { WEAPON_IDS } from "./arms";
+import { checkAwards, noProgress, noteCleared, type Progress } from "./awards";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
 import { GUIDE } from "./guide";
@@ -7,10 +8,10 @@ import { nextPower } from "./powers";
 import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { HEART, INPUT_DELAY, INTRO, STAGE_BOMB, SWARM } from "./tuning";
+import { HEART, INPUT_DELAY, INTRO, STAGE_BOMB, STAGES, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "splash" | "title" | "guide" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
+export type Screen = "splash" | "title" | "guide" | "awards" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
 
 export interface Game {
   screen: Screen;
@@ -27,10 +28,15 @@ export interface Game {
   /** Experience the last round gave, and the level held before it. */
   gained: number;
   levelBefore: number;
+  progress: Progress;
+  /** The third figure was unlocked in this round. */
+  unlockedNow: boolean;
 }
 
-export const createGame = (bestTime: number, hero: Hero = "astro", xp: Experience = noExperience()): Game => ({
-  hero,
+export const createGame = (bestTime: number, hero: Hero = "astro", xp: Experience = noExperience(), progress: Progress = noProgress()): Game => ({
+  hero: hero === "vex" && !progress.vex ? "astro" : hero,
+  progress: { ...progress, awards: [...progress.awards], cleared3: [...progress.cleared3] },
+  unlockedNow: false,
   page: 0,
   xp: { ...xp },
   gained: 0,
@@ -55,12 +61,15 @@ export function showSplash(game: Game): void {
 
 export function chooseHero(game: Game, index: number): void {
   const hero = HEROES[index];
-  if (hero && game.screen === "title" && game.screenTime >= game.titleFade) game.hero = hero;
+  if (hero && (hero !== "vex" || game.progress.vex) && game.screen === "title" && game.screenTime >= game.titleFade) game.hero = hero;
 }
+
+/** The figure beside the chosen one, for the arrow keys. */
+export const turnHero = (game: Game, by: number): void => chooseHero(game, HEROES.indexOf(game.hero) + by);
 
 /** Back from a result screen, to change figure. */
 export function toTitle(game: Game): void {
-  if ((game.screen !== "over" && game.screen !== "won" && game.screen !== "guide") || locked(game)) return;
+  if ((game.screen !== "over" && game.screen !== "won" && game.screen !== "guide" && game.screen !== "awards") || locked(game)) return;
   // a second tap on the same spot must not start a round
   game.titleFade = INPUT_DELAY;
   show(game, "title");
@@ -72,6 +81,10 @@ export function openGuide(game: Game): void {
   show(game, "guide");
 }
 
+export function openAwards(game: Game): void {
+  if (game.screen === "title" && game.screenTime >= game.titleFade) show(game, "awards");
+}
+
 export function turnPage(game: Game, by: number): void {
   if (game.screen === "guide" && !locked(game)) game.page = Math.min(GUIDE.length - 1, Math.max(0, game.page + by));
 }
@@ -79,6 +92,7 @@ export function turnPage(game: Game, by: number): void {
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 
 function newRound(game: Game, seed: number): void {
+  game.unlockedNow = false;
   // every weapon can turn up from the crystals
   game.round = createRound(seed, "shot", WEAPON_IDS, game.hero);
   const level = levelOf(game.xp[game.hero]);
@@ -92,14 +106,18 @@ function newRound(game: Game, seed: number): void {
 }
 
 /** The round is over: keeps the best time and gives the figure its experience. */
-function finish(game: Game, screen: "over" | "won"): void {
-  const { hero } = game.round;
+function finish(game: Game, screen: "over" | "won", events: GameEvent[]): void {
+  const { round, progress } = game;
+  const { hero } = round;
   game.bestTime = Math.max(game.bestTime, game.round.time);
   game.gained = xpFor(game.round);
   if (hero) {
     game.levelBefore = levelOf(game.xp[hero]);
     game.xp[hero] += game.gained;
   }
+  progress.kills += round.kills;
+  progress.bombKills += round.bombKills;
+  checkAwards(progress, round, progress.kills, progress.bombKills, game.xp, events);
   show(game, screen);
 }
 
@@ -169,17 +187,31 @@ function clearField(round: Round): void {
   round.stageCleared = false;
 }
 
+/** Awards earned while the round goes on. */
+function award(game: Game, events: GameEvent[]): void {
+  const { round, progress } = game;
+  checkAwards(progress, round, progress.kills + round.kills, progress.bombKills + round.bombKills, game.xp, events);
+}
+
+function cleared(game: Game, stage: number, events: GameEvent[]): void {
+  if (noteCleared(game.progress, stage, game.round.hero, events)) game.unlockedNow = true;
+}
+
 /** After a step: victory first, then a cleared stage, then levels. */
 function reward(game: Game, events: GameEvent[]): void {
   if (game.round.won) {
-    finish(game, "won");
+    cleared(game, STAGES.count, events);
+    finish(game, "won", events);
     return;
   }
   if (game.round.stageCleared) {
+    cleared(game, game.round.stage - 1, events);
+    award(game, events);
     clearField(game.round);
     show(game, "cleared");
     return;
   }
+  award(game, events);
   levelUp(game, events);
 }
 
@@ -204,8 +236,8 @@ export function advance(game: Game, move: Vector, view: View, dt: number): GameE
   const events = step(round, move, view, dt);
   if (round.player.health <= 0) {
     round.player.health = 0;
-    finish(game, "over");
     events.push({ type: "gameOver" });
+    finish(game, "over", events);
   } else {
     reward(game, events);
   }

@@ -206,6 +206,79 @@ function boss(colour: string, frame: number): Grid {
   return g;
 }
 
+/** The third figure: a tall green warrior from far away. frame moves arms and eyes. */
+function vex(frame: number, own: string): Grid {
+  const W = 46;
+  const H = 56;
+  const mid = 23;
+  const skin = ramp(own);
+  const orange = ramp("#ff9c2a");
+  const claw = ramp("#ffcc3a");
+  const teal = ramp("#2aa89a");
+  const eye = ramp("#f0442a");
+  const g = blank(W, H);
+  type Points = [number, number][];
+  // a filled shape with its own edge, lit from the left
+  const poly = (points: Points, tones: readonly string[]) => {
+    const layer = blank(W, H);
+    const inside = (x: number, y: number) => {
+      let within = false;
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [xi, yi] = points[i]!;
+        const [xj, yj] = points[j]!;
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) within = !within;
+      }
+      return within;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (inside(x + 0.5, y + 0.5)) layer.cells[y * W + x] = tones[!inside(x - 0.9, y - 0.4) ? 3 : !inside(x + 2.2, y + 0.8) ? 1 : 2]!;
+      }
+    }
+    outline(layer, INK);
+    layer.cells.forEach((cell, i) => {
+      if (cell) g.cells[i] = cell;
+    });
+  };
+  const both = (points: Points, tones: readonly string[]) => {
+    poly(points, tones);
+    poly(points.map(([x, y]): [number, number] => [2 * mid - x, y]).reverse(), tones);
+  };
+  const swing = (points: Points): Points => points.map(([x, y]) => [x - frame, y + frame]);
+  // thin ringed shins and long feet
+  both([[13, 40], [17, 40], [15, 50], [11, 50]], orange);
+  for (const y of [42, 45, 48]) {
+    for (let x = 9; x < 37; x++) if (orange.includes(g.cells[y * W + x]!)) g.cells[y * W + x] = orange[0]!;
+  }
+  both([[11, 49], [15, 49], [13, 52], [8, 55], [3, 55], [6, 52]], claw);
+  both([[18, 31], [23, 33], [18, 42], [13, 42], [13, 37]], skin);
+  // the striped middle
+  poly([[15, 22], [31, 22], [28, 34], [23, 37], [18, 34]], ramp("#2a1a20"));
+  for (const y of [25, 28, 31]) {
+    rect(g, 17, y, 12, 2, orange[2]!);
+    rect(g, 26, y, 3, 2, orange[1]!);
+  }
+  // arms with joints and hooked claws
+  both([[8, 19], [13, 20], [10, 29], [6, 28]], skin);
+  both(swing([[5, 28], [10, 28], [10, 30], [5, 30]]), orange);
+  both(swing([[5, 30], [10, 30], [9, 39], [4, 39]]), skin);
+  both(swing([[4, 38], [9, 38], [8, 42], [4, 45], [1, 45], [3, 42]]), claw);
+  // great shoulders sweeping up and out
+  both([[1, 11], [6, 11], [13, 15], [21, 17], [19, 23], [11, 23], [6, 20], [2, 15]], skin);
+  both([[7, 20], [11, 23], [11, 27], [8, 24]], teal);
+  // chest plate with a glowing mark
+  poly([[15, 16], [31, 16], [30, 23], [25, 24], [23, 29], [21, 24], [16, 23]], skin);
+  dots(g, "#6dfff0", [22, 20], [23, 19], [23, 20], [23, 21], [24, 20]);
+  poly([[17, 15], [29, 15], [26, 19], [20, 19]], orange);
+  // a long head with two crests
+  poly([[14, 1], [20, 5], [23, 2], [26, 5], [32, 1], [30, 8], [31, 11], [27, 16], [23, 18], [19, 16], [15, 11], [16, 8]], skin);
+  both([[16, 4], [20, 7], [22, 9], [18, 8]], teal);
+  both([[16, 10], [21, 12], [21, 14], [18, 14]], eye);
+  dots(g, frame ? "#fff4c8" : "#ffd0a0", [17, 11], [18, 11], [29, 11], [28, 11]);
+  dots(g, INK, [19, 12], [26, 12], [22, 16], [23, 16], [24, 16]);
+  return g;
+}
+
 /** Body colour of the ordinary monsters, for each of their three tiers. */
 export const MONSTER_COLOURS = { blob: ["#63e06a", YELLOW, RED], tank: ["#8a5cf0", YELLOW, RED], bat: ["#ff6fc4", YELLOW, RED] };
 
@@ -217,6 +290,8 @@ const tiers = (own: string, make: (colour: string, frame: number) => Grid): Grid
 export const ART = {
   astronaut: frames((f) => astronaut(f)),
   bomb: frames(bomb),
+  vex: frames((f) => vex(f, "#86c234")),
+  earnedVex: frames((f) => vex(f, "#8a5cf0")),
   nova: frames((f) => astronaut(f, true)),
   goldAstronaut: frames((f) => astronaut(f, false, true)),
   tealNova: frames((f) => astronaut(f, true, true)),

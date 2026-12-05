@@ -78,7 +78,17 @@ export const ATTACKS = {
 export const HERO_STATS = {
   astro: { health: 120, speed: 120 },
   nova: { health: 100, speed: 140 },
+  vex: { health: 150, speed: 150 },
 };
+
+const STAGE_COUNT = 10;
+
+/** The third figure: the stage that unlocks it, how much harder it hits, the health it takes from
+ * the monsters it kills, and the roar of its highest level. */
+export const VEX = { unlockStage: STAGE_COUNT, damage: 1.3, healEvery: 8, heal: 3, roar: { radius: 170, push: 120, damage: 3, time: 0.6 } };
+
+/** What the awards ask for. */
+export const AWARD_GOALS = { kills: 500, half: 5, bombKills: 20, level: 5, duo: 3, seconds: 600 };
 
 /** The shield card: seconds of protection once a hit is stopped, and seconds until the next. */
 export const SHIELD = { active: 1.5, recharge: 15, lessPerStep: 3 };
@@ -108,7 +118,7 @@ export const WEAKNESS: Partial<Record<number, "ice" | "slam" | "fire">> = { 8: "
 export const WEAK_FACTOR = 2;
 
 /** Ten stages, each ended by a boss that is stronger than the one before. */
-export const STAGES = { count: 10, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };
+export const STAGES = { count: STAGE_COUNT, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };
 
 export const BOSS = { after: 90, crystals: 15, crystalValue: 2, spread: 60, heal: 40 };
 

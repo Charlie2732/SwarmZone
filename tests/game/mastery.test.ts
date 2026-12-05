@@ -11,7 +11,7 @@ import { testLevel } from "../../src/storage/testmode";
 import { addMonster, DT, quietRound, STILL, VIEW } from "../helpers";
 
 const wait = (g: ReturnType<typeof createGame>, s: number) => advance(g, STILL, VIEW, s);
-const atLevel = (level: number) => ({ astro: xpToReach(level), nova: xpToReach(level) });
+const atLevel = (level: number) => ({ astro: xpToReach(level), nova: xpToReach(level), vex: xpToReach(level) });
 
 function master(hero: Hero) {
   const r = createRound(1, "shot", ["shot"], hero);
@@ -47,7 +47,7 @@ describe("experience", () => {
     g.round.player.health = 0;
     wait(g, DT);
     wait(g, 1);
-    expect(g.xp).toEqual({ astro: 0, nova: 45 });
+    expect(g.xp).toEqual({ astro: 0, nova: 45, vex: 0 });
     expect([g.gained, g.levelBefore, g.screen]).toEqual([45, 1, "over"]);
   });
   it("is given for a victory too", () => {
@@ -122,9 +122,9 @@ describe("the strength of level ten", () => {
 
 describe("keeping it", () => {
   it("is saved, and nonsense is dropped", () => {
-    expect(parseSave('{"version":2,"xp":{"astro":500,"nova":7}}').xp).toEqual({ astro: 500, nova: 7 });
-    expect(parseSave('{"version":2,"xp":{"astro":-3,"nova":"9"}}').xp).toEqual({ astro: 0, nova: 0 });
-    expect(parseSave('{"version":2}').xp).toEqual({ astro: 0, nova: 0 });
+    expect(parseSave('{"version":2,"xp":{"astro":500,"nova":7}}').xp).toEqual({ astro: 500, nova: 7, vex: 0 });
+    expect(parseSave('{"version":2,"xp":{"astro":-3,"nova":"9"}}').xp).toEqual({ astro: 0, nova: 0, vex: 0 });
+    expect(parseSave('{"version":2}').xp).toEqual({ astro: 0, nova: 0, vex: 0 });
   });
   it("has a test address", () => {
     expect(testLevel("?niva=10", true)).toBe(10);

@@ -2,14 +2,14 @@
 import type { GameEvent } from "./events";
 import type { Hero } from "./heroes";
 import type { Round } from "./state";
-import { MASTERY, PLAYER } from "./tuning";
+import { MASTERY, PLAYER, VEX } from "./tuning";
 import { damageMonster } from "./weapons";
 
 export const LEVEL_CAP = 10;
 
 export type Experience = Record<Hero, number>;
 
-export const noExperience = (): Experience => ({ astro: 0, nova: 0 });
+export const noExperience = (): Experience => ({ astro: 0, nova: 0, vex: 0 });
 
 export const xpFor = (round: Round): number => round.kills * MASTERY.perKill + round.bossKills * MASTERY.perBoss;
 
@@ -27,7 +27,7 @@ export function rewardAt(hero: Hero, level: number): string | null {
   if (level === 3) return "ny dräktfärg";
   if (level === 5) return "gratis kort i början";
   if (level === 7) return "+5 % fart";
-  if (level === LEVEL_CAP) return hero === "astro" ? "superkraft: odödlig" : "superkraft: blixtrusning";
+  if (level === LEVEL_CAP) return { astro: "superkraft: odödlig", nova: "superkraft: blixtrusning", vex: "superkraft: svärmvrål" }[hero];
   return null;
 }
 
@@ -48,10 +48,28 @@ export function applyMastery(round: Round, level: number): void {
 /** At the highest level a hit sets the figure's own strength going; true if it just did. */
 export function startSuper(round: Round, events: GameEvent[]): boolean {
   if (round.mastery < LEVEL_CAP || round.superWait > 0) return false;
-  round.superTime = MASTERY.superTime;
+  round.superTime = round.hero === "vex" ? VEX.roar.time : MASTERY.superTime;
   round.superWait = MASTERY.superRecharge;
   events.push({ type: "super" });
+  if (round.hero === "vex") roar(round, events);
   return true;
+}
+
+/** Everything near is hurt and thrown back; a boss only hurt. */
+function roar(round: Round, events: GameEvent[]): void {
+  const { player } = round;
+  const { radius, push, damage } = VEX.roar;
+  events.push({ type: "blast", x: player.x, y: player.y, radius, slam: true });
+  for (const m of round.monsters) {
+    const distance = Math.hypot(m.x - player.x, m.y - player.y);
+    if (m.health <= 0 || distance >= radius + m.radius) continue;
+    if (m.kind !== "boss") {
+      const angle = Math.atan2(m.y - player.y, m.x - player.x);
+      m.x += Math.cos(angle) * push;
+      m.y += Math.sin(angle) * push;
+    }
+    damageMonster(round, m, (damage * player.damage) / PLAYER.damage, events);
+  }
 }
 
 /** How much faster the figure moves just now. */

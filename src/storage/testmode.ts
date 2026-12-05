@@ -14,6 +14,9 @@ export function testLevel(search: string, development: boolean): number | null {
   return development && Number.isInteger(level) && level >= 1 && level <= LEVEL_CAP ? level : null;
 }
 
+/** `?vex` plays with the third figure unlocked. Only on the development server. */
+export const testVex = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("vex");
+
 /** `?nytt` brings the bomb of the stage soon. Only on the development server. */
 export const testNew = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("nytt");
 

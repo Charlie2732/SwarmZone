@@ -5,13 +5,15 @@ import type { Round } from "./state";
 import { STAGE_BOMB } from "./tuning";
 import { damageMonster } from "./weapons";
 
-function detonate(round: Round, events: GameEvent[]): void {
+export function detonate(round: Round, events: GameEvent[]): void {
   const { player } = round;
   events.push({ type: "detonated" }, { type: "explosion", x: player.x, y: player.y, radius: STAGE_BOMB.radius });
+  const before = round.kills;
   for (const m of round.monsters) {
     if (m.health <= 0 || Math.hypot(m.x - player.x, m.y - player.y) > STAGE_BOMB.radius) continue;
     damageMonster(round, m, m.kind === "boss" ? m.maxHealth * STAGE_BOMB.bossShare : m.health, events);
   }
+  round.bombKills += round.kills - before;
   round.monsters = round.monsters.filter((m) => m.health > 0);
 }
 

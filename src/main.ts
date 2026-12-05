@@ -6,7 +6,7 @@ import { createSounds } from "./audio/sounds";
 import type { GameEvent } from "./game/events";
 import { xpToReach } from "./game/mastery";
 import { createMonster } from "./game/monsters";
-import { advance, choose, chooseHero, createGame, openGuide, pause, pickPower, resume, showSplash, start, swap, toTitle, turnPage } from "./game/screens";
+import { advance, choose, chooseHero, createGame, openAwards, openGuide, pause, pickPower, resume, showSplash, start, swap, toTitle, turnHero, turnPage } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -15,7 +15,7 @@ import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
 import { fullscreen } from "./ui/fullscreen";
-import { testLevel, testNew, testPowers, testStage } from "./storage/testmode";
+import { testLevel, testNew, testPowers, testStage, testVex } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -36,11 +36,17 @@ const startStage = testStage(location.search, import.meta.env.DEV);
 const startPowers = testPowers(location.search, import.meta.env.DEV);
 const startLevel = testLevel(location.search, import.meta.env.DEV);
 const tryingNew = testNew(location.search, import.meta.env.DEV);
-const testing = startStage !== null || startPowers !== null || startLevel !== null || tryingNew;
+const tryingVex = testVex(location.search, import.meta.env.DEV);
+const testing = startStage !== null || startPowers !== null || startLevel !== null || tryingNew || tryingVex;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
-const game = createGame(save.bestTime, save.hero, startLevel === null ? save.xp : { astro: xpToReach(startLevel), nova: xpToReach(startLevel) });
+const game = createGame(
+  save.bestTime,
+  tryingVex ? "vex" : save.hero,
+  startLevel === null ? save.xp : { astro: xpToReach(startLevel), nova: xpToReach(startLevel), vex: xpToReach(startLevel) },
+  tryingVex ? { ...save.progress, vex: true } : save.progress,
+);
 showSplash(game);
 const sounds = createSounds(save.soundOn);
 const music = createMusic(sounds.context);
@@ -62,11 +68,13 @@ function handle(events: GameEvent[]) {
   for (const event of events) {
     const name = soundFor(event);
     if (name) sounds.play(name);
-    if (event.type === "gameOver" || event.type === "victory") {
-      save.bestTime = game.bestTime;
-      save.xp = game.xp;
-      writeSave(store, save);
-    }
+  }
+  // awards and the unlock are kept at once, so that closing the page loses nothing
+  if (events.some((e) => e.type === "gameOver" || e.type === "victory" || e.type === "award" || e.type === "unlocked")) {
+    save.bestTime = game.bestTime;
+    save.xp = game.xp;
+    save.progress = game.progress;
+    writeSave(store, save);
   }
 }
 
@@ -125,6 +133,8 @@ function run(command: Command) {
     toTitle(game);
   } else if (command === "guide") {
     openGuide(game);
+  } else if (command === "awards") {
+    openAwards(game);
   } else if (command === "pause") {
     pause(game);
   } else if (command === "resume") {
@@ -135,8 +145,9 @@ function run(command: Command) {
     pickPower(game, command.power);
   } else if (typeof command === "object" && "page" in command) {
     turnPage(game, command.page);
-  } else if ("hero" in command) {
-    chooseHero(game, command.hero);
+  } else if ("hero" in command || "turn" in command) {
+    if ("hero" in command) chooseHero(game, command.hero);
+    else turnHero(game, command.turn);
     save.hero = game.hero;
     writeSave(store, save);
   } else {

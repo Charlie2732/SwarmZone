@@ -46,9 +46,9 @@ export function cardRects(view: View, count: number): Rect[] {
   );
 }
 
-/** The two figures on the title screen. */
+/** The three figures on the title screen. */
 export function heroRects(view: View): Rect[] {
-  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 58, w: 136, h: 134 }));
+  return [-170, -54, 62].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 58, w: 108, h: 134 }));
 }
 
 /** "Change figure" on the result screens. */
@@ -56,6 +56,9 @@ export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: vi
 
 /** Opens the guide, top left on the title. */
 export const guideButton: Rect = { x: 10, y: 10, w: 84, h: 36 };
+
+/** Opens the awards, beside the guide. */
+export const awardsButton: Rect = { x: 102, y: 10, w: 84, h: 36 };
 
 /** Along the bottom of the guide. */
 export function guideButtons(view: View): { previous: Rect; back: Rect; next: Rect } {
@@ -91,8 +94,11 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
       if (contains(previous, p)) return { page: -1 };
       return contains(next, p) ? { page: 1 } : null;
     }
+    case "awards":
+      return contains(guideButtons(view).back, p) ? "title" : null;
     case "title": {
       if (contains(guideButton, p)) return "guide";
+      if (contains(awardsButton, p)) return "awards";
       const hero = heroRects(view).findIndex((r) => contains(r, p));
       return hero < 0 ? "start" : { hero };
     }

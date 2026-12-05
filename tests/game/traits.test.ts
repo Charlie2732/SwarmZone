@@ -20,7 +20,7 @@ const roundFor = (hero: Hero) => {
 };
 
 describe("Dutch and Ripley", () => {
-  it("are named", () => expect(HERO_NAMES).toEqual({ astro: "DUTCH", nova: "RIPLEY" }));
+  it("are named", () => expect(HERO_NAMES).toEqual({ astro: "DUTCH", nova: "RIPLEY", vex: "VEX" }));
   it("differ in health and speed only", () => {
     const [dutch, ripley] = [roundFor("astro").player, roundFor("nova").player];
     expect([dutch.health, dutch.maxHealth, dutch.speed]).toEqual([120, 120, 120]);

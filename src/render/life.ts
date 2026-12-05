@@ -41,7 +41,8 @@ export function drawShadows(g: G, round: Round): void {
     else shadow(g, m.x, m.y + (m.kind === "tank" ? 19 : 15), m.kind === "tank" ? 18 : 13);
   }
   if (round.bomb) shadow(g, round.bomb.x, round.bomb.y + 11, 11);
-  shadow(g, round.player.x, round.player.y + 20, 15);
+  const tall = round.hero === "vex";
+  shadow(g, round.player.x, round.player.y + (tall ? 26 : 20), tall ? 20 : 15);
 }
 
 const stains = new Map<string, HTMLCanvasElement>();

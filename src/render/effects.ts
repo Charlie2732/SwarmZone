@@ -1,3 +1,4 @@
+import { AWARDS } from "../game/awards";
 import type { GameEvent } from "../game/events";
 import type { Vector } from "../game/state";
 import { BOSS_COLOURS, MONSTER_COLOURS } from "./art";
@@ -29,7 +30,7 @@ export interface Ring {
 export interface Beam {
   points: Vector[];
   width: number;
-  colour: "pink" | "blue";
+  colour: "pink" | "blue" | "green";
   life: number;
 }
 
@@ -82,9 +83,11 @@ export interface Effects {
   /** The stage being announced and the seconds left of it. */
   stage: number;
   stageBanner: number;
+  /** New awards and the like, shown for a moment. */
+  notices: { text: string; life: number }[];
 }
 
-export const EFFECT = { boomTime: 0.9, chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
+export const EFFECT = { boomTime: 0.9, chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5, noticeTime: 3.5, maxNotices: 3 };
 
 export const createEffects = (): Effects => ({
   boomTime: 0,
@@ -102,6 +105,7 @@ export const createEffects = (): Effects => ({
   bossWarning: 0,
   stage: 1,
   stageBanner: 0,
+  notices: [],
 });
 
 function burst(fx: Effects, at: Vector, colour: ParticleColour, count: number, speed: number, rand: () => number): void {
@@ -188,6 +192,14 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         fx.beams.push({ points, width: 3, colour: "blue", life: EFFECT.beamTime });
         break;
       }
+      case "leech":
+        fx.beams.push({ points: [{ x: e.x, y: e.y }, { x: e.toX, y: e.toY }], width: 2, colour: "green", life: EFFECT.beamTime });
+        break;
+      case "award":
+      case "unlocked":
+        fx.notices.push({ text: e.type === "award" ? `★ ${AWARDS[e.id].name}` : "VEX ÄR UPPLÅST!", life: EFFECT.noticeTime });
+        newest(fx.notices, EFFECT.maxNotices);
+        break;
       case "detonated":
         fx.boomTime = EFFECT.boomTime;
         shake(fx, 10, 0.6);
@@ -250,6 +262,8 @@ export function updateEffects(fx: Effects, dt: number, runner?: Vector): void {
   fx.bossWarning = Math.max(0, fx.bossWarning - dt);
   fx.stageBanner = Math.max(0, fx.stageBanner - dt);
   fx.boomTime = Math.max(0, fx.boomTime - dt);
+  for (const n of fx.notices) n.life -= dt;
+  fx.notices = fx.notices.filter((n) => n.life > 0);
 }
 
 export function shakeOffset(fx: Effects, rand: () => number): Vector {
