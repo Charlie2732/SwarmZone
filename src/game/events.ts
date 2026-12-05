@@ -31,4 +31,6 @@ export type GameEvent =
   /** A boss is about to attack, and then does. */
   | { type: "windup" }
   | { type: "volley" }
+  | { type: "heart" }
+  | { type: "healed" }
   | { type: "gameOver" };

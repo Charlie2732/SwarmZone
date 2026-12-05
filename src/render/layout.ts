@@ -39,6 +39,14 @@ export function cardRects(view: View, count: number): Rect[] {
   );
 }
 
+/** The two figures on the title screen. */
+export function heroRects(view: View): Rect[] {
+  return [-100, 8].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 65, w: 92, h: 84 }));
+}
+
+/** "Change figure" on the result screens. */
+export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: view.height / 2 + 112, w: 160, h: 36 });
+
 /** Weapon cards: a column in portrait, rows of three in landscape. */
 export function gridRects(view: View, count: number): Rect[] {
   const wide = view.width > view.height;
@@ -68,9 +76,13 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
   switch (screen) {
     case "splash":
       return null;
-    case "title":
+    case "title": {
+      const hero = heroRects(view).findIndex((r) => contains(r, p));
+      return hero < 0 ? "start" : { hero };
+    }
     case "over":
     case "won":
+      return contains(heroButton(view), p) ? "title" : "start";
     case "cleared":
       return "start";
     case "pause":

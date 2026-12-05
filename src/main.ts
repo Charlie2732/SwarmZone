@@ -5,7 +5,7 @@ import { songFor } from "./audio/songs";
 import { createSounds } from "./audio/sounds";
 import { WEAPON_IDS } from "./game/arms";
 import type { GameEvent } from "./game/events";
-import { advance, choose, createGame, lockedWeapons, pause, resume, showSplash, start } from "./game/screens";
+import { advance, choose, chooseHero, createGame, lockedWeapons, pause, resume, showSplash, start, toTitle } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -32,7 +32,7 @@ const testing = allWeapons || startStage !== null;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
-const game = createGame(save.bestTime, allWeapons ? WEAPON_IDS : save.unlocked);
+const game = createGame(save.bestTime, allWeapons ? WEAPON_IDS : save.unlocked, save.hero);
 showSplash(game);
 const sounds = createSounds(save.soundOn);
 const music = createMusic(sounds.context);
@@ -68,6 +68,7 @@ function newRoundStarted() {
   if (startStage !== null) {
     game.round.stage = startStage;
     game.round.nextBossAt = 15;
+    game.round.heartAt = 5;
   }
   announceStage();
 }
@@ -90,10 +91,16 @@ function run(command: Command) {
     writeSave(store, save);
   } else if (command === "start") {
     start(game, newSeed());
+  } else if (command === "title") {
+    toTitle(game);
   } else if (command === "pause") {
     pause(game);
   } else if (command === "resume") {
     resume(game);
+  } else if ("hero" in command) {
+    chooseHero(game, command.hero);
+    save.hero = game.hero;
+    writeSave(store, save);
   } else {
     handle(choose(game, command.choose, newSeed()));
   }

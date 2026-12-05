@@ -1,6 +1,6 @@
 import type { Weapon, WeaponId } from "./arms";
 import { createRng, type Rng } from "./random";
-import { BOSS, LEVELS, PLAYER } from "./tuning";
+import { BOSS, LEVELS, PLAYER, HEART } from "./tuning";
 import type { ChoiceId, UpgradeId } from "./upgrades";
 
 export interface Vector {
@@ -157,6 +157,9 @@ export interface Round {
   mines: Mine[];
   crystals: Crystal[];
   hostiles: Hostile[];
+  heart: Vector | null;
+  /** When the heart of this stage appears; Infinity once it has. */
+  heartAt: number;
   fires: Fire[];
   upgradeSteps: Partial<Record<UpgradeId, number>>;
   offered: ChoiceId[];
@@ -205,6 +208,8 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     mines: [],
     crystals: [],
     hostiles: [],
+    heart: null,
+    heartAt: HEART.after,
     fires: [],
     upgradeSteps: {},
     offered: [],

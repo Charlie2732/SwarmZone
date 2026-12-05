@@ -4,6 +4,7 @@ import type { Round, Vector, View } from "../game/state";
 import { ARSENAL, CRYSTALS, INPUT_DELAY, INTRO, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
+import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
 import { STICK, type Stick } from "../input/movement";
 import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
@@ -13,7 +14,7 @@ import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { lockIcon, weaponIcon } from "./icons";
 import { mix } from "./pixelart";
 import { pixels, textWidth } from "./pixelfont";
-import { cardRects, gridRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { cardRects, gridRects, heroButton, heroRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -80,6 +81,41 @@ function circle(g: G, x: number, y: number, r: number, colour: string, fill: boo
 }
 
 let sky: ReturnType<typeof createBackground> | null = null;
+
+const HERO_LIGHT: Record<Hero, string> = { astro: "#3fd8ff", nova: "#ff5fc0" };
+
+const HEART_ROWS = [".kk...kk.", "krrk.krrk", "krwrkrrrk", "krrrrrrrk", ".krrrrrk.", "..krrrk..", "...krk...", "....k...."];
+
+/** A beating pixel heart. size is the width of one of its pixels. */
+function heart(g: G, x: number, y: number, size: number, time: number) {
+  const beat = size * (1 + 0.12 * Math.max(0, Math.sin(time * 6)));
+  glow(g, x, y, beat * 9, "#ff3f6a", 0.75);
+  HEART_ROWS.forEach((row, j) => {
+    [...row].forEach((dot, i) => {
+      if (dot !== ".") box(g, x + (i - 4.5) * beat, y + (j - 4) * beat, beat + 0.4, beat + 0.4, dot === "k" ? "#3a0414" : dot === "w" ? "#ffd0da" : "#ff3558");
+    });
+  });
+}
+
+/** At the edge of the screen, the way to a heart out of sight. */
+function heartPointer(g: G, scene: Scene) {
+  const { view, game, shake } = scene;
+  const { heart: at, player } = game.round;
+  if (!at) return;
+  const x = view.width / 2 + at.x - player.x + shake.x;
+  const y = view.height / 2 + at.y - player.y + shake.y;
+  if (x > 0 && x < view.width && y > 48 && y < view.height) return;
+  const px = Math.min(view.width - 24, Math.max(24, x));
+  const py = Math.min(view.height - 24, Math.max(118, y));
+  const angle = Math.atan2(y - py, x - px);
+  heart(g, px, py, 2, scene.clock);
+  g.fillStyle = C.cream;
+  g.beginPath();
+  g.moveTo(px + Math.cos(angle) * 21, py + Math.sin(angle) * 21);
+  g.lineTo(px + Math.cos(angle + 0.45) * 13, py + Math.sin(angle + 0.45) * 13);
+  g.lineTo(px + Math.cos(angle - 0.45) * 13, py + Math.sin(angle - 0.45) * 13);
+  g.fill();
+}
 
 function crystals(g: G, round: Round, time: number) {
   for (const c of round.crystals) {
@@ -246,9 +282,9 @@ function orbs(g: G, round: Round) {
 
 function astronaut(g: G, scene: Scene, sprites: Sprites) {
   const { player, time } = scene.game.round;
-  const image = sprites.astronaut[scene.moving ? frameAt(time, 2, 8) : frameAt(scene.clock, 2, 1.5)]!;
+  const image = sprites.heroes[scene.game.hero][scene.moving ? frameAt(time, 2, 8) : frameAt(scene.clock, 2, 1.5)]!;
   const float = Math.sin(scene.clock * 3) * 1.2;
-  glow(g, player.x, player.y, 34, "#3fd8ff", 0.28);
+  glow(g, player.x, player.y, 34, HERO_LIGHT[scene.game.hero], 0.28);
   g.save();
   g.translate(Math.round(player.x), Math.round(player.y + float));
   g.scale(player.facing, 1);
@@ -283,12 +319,13 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   const camera = { x: player.x - shake.x, y: player.y - shake.y };
   // the title screen drifts slowly through space
   if (game.screen === "title") camera.x += scene.clock * 20;
-  sky(g, view, camera, themeFor(round.stage), scene.clock);
+  sky(g, view, camera, themeFor(game.screen === "title" ? 1 : round.stage), scene.clock);
   if (game.screen === "title") return;
   g.save();
   g.translate(view.width / 2 - player.x + shake.x, view.height / 2 - player.y + shake.y);
   crystals(g, round, scene.clock);
   mines(g, round, scene.clock);
+  if (round.heart) heart(g, round.heart.x, round.heart.y, 2.5, scene.clock);
   drawFires(g, round, scene.clock);
   drawWarnings(g, round, scene.clock);
   rings(g, effects, player);
@@ -503,18 +540,32 @@ function splash(g: G, view: View) {
   studioText(g, "presents", x, y + 42, 2, STUDIO.mist);
 }
 
-function title(g: G, view: View, sprites: Sprites, time: number) {
+/** The two figures to choose between. */
+function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number) {
+  heroRects(view).forEach((r, i) => {
+    const id = HEROES[i]!;
+    const chosen = id === game.hero;
+    const middle = r.x + r.w / 2;
+    panel(g, r, chosen ? HERO_LIGHT[id] : "#3b3366", chosen);
+    const image = sprites.heroes[id][chosen ? frameAt(time, 2, 3) : 0]!;
+    const float = chosen ? Math.sin(time * 2.6) * 2 : 0;
+    if (chosen) glow(g, middle, r.y + 32, 38, HERO_LIGHT[id], 0.45);
+    g.imageSmoothingEnabled = false;
+    g.globalAlpha = chosen ? 1 : 0.85;
+    g.drawImage(image, middle - image.width * 1.4, r.y + 5 + float, image.width * 2.8, image.height * 2.8);
+    g.globalAlpha = 1;
+    text(g, HERO_NAMES[id], middle, r.y + r.h - 8, 13, chosen ? C.cream : C.stone);
+  });
+}
+
+function title(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   const x = view.width / 2;
   const y = view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,8,32,.45)");
   horizon(g, view, time);
   neon(g, "SWARM ZONE", x, y - 80, 40, C.gold, "#ff2f9a");
-  const image = sprites.astronaut[frameAt(time, 2, 2)]!;
-  const float = Math.sin(time * 2.2) * 4;
-  glow(g, x, y - 20 + float, 55, "#3fd8ff", 0.45);
-  g.imageSmoothingEnabled = false;
-  g.drawImage(image, x - image.width * 1.75, y - 56 + float, image.width * 3.5, image.height * 3.5);
-  text(g, `${STAGES.count} banor, ${STAGES.count} bossar`, x, y + 34, 13, C.pink);
+  heroCards(g, game, view, sprites, time);
+  text(g, `Välj figur · ${STAGES.count} banor`, x, y + 37, 12, C.pink);
   text(g, "Mobil: dra med tummen", x, y + 55, 15, C.cream);
   text(g, "Dator: piltangenter eller WASD", x, y + 76, 15, C.cream);
   text(g, "Du skjuter automatiskt", x, y + 97, 15, C.cream);
@@ -637,6 +688,13 @@ function gameOver(g: G, game: Game, view: View) {
   text(g, `Bana ${game.round.stage}, ${game.round.kills} monster, nivå ${game.round.level}`, x, y + 6, 15, C.cream);
   text(g, `Rekord ${clock(game.bestTime)}`, x, y + 36, 16, C.gold);
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
+  changeHero(g, view);
+}
+
+function changeHero(g: G, view: View) {
+  const r = heroButton(view);
+  panel(g, r, C.pink, false);
+  text(g, "BYT FIGUR", r.x + r.w / 2, r.y + 23, 15, C.cream);
 }
 
 function victory(g: G, game: Game, view: View) {
@@ -648,6 +706,7 @@ function victory(g: G, game: Game, view: View) {
   text(g, `Tid ${clock(game.round.time)}`, x, y + 2, 19, C.cream);
   text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 32, 16, C.cream);
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
+  changeHero(g, view);
 }
 
 /** After a boss: the next world already shows behind the card. */
@@ -673,7 +732,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   }
   world(g, scene, sprites);
   if (game.screen === "title") {
-    title(g, view, sprites, scene.clock);
+    title(g, game, view, sprites, scene.clock);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
     box(g, 0, view.height - 33, view.width, 33, "rgba(13,11,26,.9)");
@@ -691,6 +750,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     return;
   }
   if (game.screen === "play") damageGlow(g, view, effects.glow);
+  if (game.screen === "play") heartPointer(g, scene);
   hud(g, scene);
   if (game.screen === "play") {
     drawSoundButton(g, view, soundOn, false);

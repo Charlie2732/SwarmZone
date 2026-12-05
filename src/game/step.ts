@@ -1,6 +1,7 @@
 import { moveHazards, updateWeapons } from "./arsenal";
 import { updateBosses } from "./bossAttacks";
 import { collectCrystals } from "./crystals";
+import { updateHeart } from "./heart";
 import type { GameEvent } from "./events";
 import { moveMonsters, updateSpawning } from "./monsters";
 import { movePlayer } from "./player";
@@ -23,5 +24,6 @@ export function step(round: Round, move: Vector, view: View, dt: number): GameEv
   round.monsters = round.monsters.filter((m) => m.health > 0);
   round.shots = round.shots.filter((s) => s.timeLeft > 0);
   collectCrystals(round, dt, events);
+  updateHeart(round, events);
   return events;
 }

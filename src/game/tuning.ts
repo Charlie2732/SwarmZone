@@ -74,6 +74,9 @@ export const ATTACKS = {
   fire: { every: 0.45, life: 6, radius: 17, damage: 20 },
 };
 
+/** Seconds into a stage, how far off it appears, how close to pick up, share of full health. */
+export const HEART = { after: 40, distance: 130, reach: 22, heals: 0.5 };
+
 /** Ten stages, each ended by a boss that is stronger than the one before. */
 export const STAGES = { count: 10, healthPerStage: 0.8, damagePerStage: 0.2, speedPerStage: 0.07 };
 

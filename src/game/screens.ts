@@ -2,9 +2,10 @@ import { addWeapon } from "./arsenal";
 import { MAX_WEAPONS, WEAPON_IDS, type WeaponId } from "./arms";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
+import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { INPUT_DELAY, INTRO, SWARM } from "./tuning";
+import { HEART, INPUT_DELAY, INTRO, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
 export type Screen = "splash" | "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "cleared" | "over" | "won";
@@ -19,9 +20,11 @@ export interface Game {
   round: Round;
   unlocked: WeaponId[];
   lastWeapon: WeaponId;
+  hero: Hero;
 }
 
-export const createGame = (bestTime: number, unlocked: readonly WeaponId[] = ["shot"]): Game => ({
+export const createGame = (bestTime: number, unlocked: readonly WeaponId[] = ["shot"], hero: Hero = "astro"): Game => ({
+  hero,
   screen: "title",
   screenTime: 0,
   titleFade: 0,
@@ -42,6 +45,19 @@ function show(game: Game, screen: Screen): void {
 export function showSplash(game: Game): void {
   game.titleFade = INTRO.fade;
   show(game, "splash");
+}
+
+export function chooseHero(game: Game, index: number): void {
+  const hero = HEROES[index];
+  if (hero && game.screen === "title" && game.screenTime >= game.titleFade) game.hero = hero;
+}
+
+/** Back from a result screen, to change figure. */
+export function toTitle(game: Game): void {
+  if ((game.screen !== "over" && game.screen !== "won") || locked(game)) return;
+  // a second tap on the same spot must not start a round
+  game.titleFade = INPUT_DELAY;
+  show(game, "title");
 }
 
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
@@ -99,6 +115,8 @@ function clearField(round: Round): void {
   round.mines = [];
   round.hostiles = [];
   round.fires = [];
+  round.heart = null;
+  round.heartAt = round.time + HEART.after;
   round.player.slowed = 0;
   round.spawnTimer = SWARM.firstInterval;
   round.stageCleared = false;

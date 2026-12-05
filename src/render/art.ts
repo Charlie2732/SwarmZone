@@ -8,30 +8,45 @@ const SUIT = ramp("#e6e2f2");
 const GEAR = ramp("#7f7aa8");
 const VISOR = ramp("#2f8ff0");
 
-function astronaut(frame: number): Grid {
+/** What differs between the two figures. */
+const PINK_SUIT = ramp("#ff86c8");
+const HAIR = ramp("#8a3fd0");
+
+function astronaut(frame: number, girl = false): Grid {
+  const suit = girl ? PINK_SUIT : SUIT;
+  const trim = girl ? "#fdf8e8" : "#ff5fa8";
   const g = blank(18, 21);
   const stride = frame ? 1 : 0;
   // backpack behind
   rect(g, 2, 10, 3, 6, GEAR[1]);
   rect(g, 2, 10, 3, 1, GEAR[3]);
   // legs and boots
-  rect(g, 6 - stride, 16, 3, 2 + (frame ? 0 : 1), SUIT[1]);
-  rect(g, 10 + stride, 16, 3, 2 + (frame ? 1 : 0), SUIT[2]);
-  rect(g, 6 - stride, 18 + (frame ? 0 : 1), 3, 1, "#ff5fa8");
-  rect(g, 10 + stride, 18 + (frame ? 1 : 0), 3, 1, "#ff5fa8");
+  rect(g, 6 - stride, 16, 3, 2 + (frame ? 0 : 1), suit[1]);
+  rect(g, 10 + stride, 16, 3, 2 + (frame ? 1 : 0), suit[2]);
+  rect(g, 6 - stride, 18 + (frame ? 0 : 1), 3, 1, trim);
+  rect(g, 10 + stride, 18 + (frame ? 1 : 0), 3, 1, trim);
   // body and head
-  ellipse(g, 9.5, 13.5, 4.8, 4, SUIT);
-  ellipse(g, 9.5, 6.5, 6.2, 5.8, SUIT);
+  ellipse(g, 9.5, 13.5, 4.8, 4, suit);
+  // a ponytail swinging behind the helmet
+  if (girl) ellipse(g, 3.4, 9.5 + stride, 2.4, 3.6, HAIR);
+  ellipse(g, 9.5, 6.5, 6.2, 5.8, suit);
   ellipse(g, 11, 6.5, 4.4, 3.6, VISOR);
   dots(g, "#aef6ff", [9, 5], [10, 4], [11, 4]);
   dots(g, "#ff77c8", [13, 8], [12, 9]);
   // arm, chest panel and aerial
-  rect(g, 12, 12 + stride, 3, 2, SUIT[2]);
-  dots(g, "#ff5fa8", [15, 12 + stride], [15, 13 + stride]);
+  rect(g, 12, 12 + stride, 3, 2, suit[2]);
+  dots(g, trim, [15, 12 + stride], [15, 13 + stride]);
   rect(g, 8, 12, 4, 3, GEAR[0]);
   dots(g, "#4dffe0", [9, 13]);
   dots(g, "#ffd24a", [10, 13]);
-  dots(g, GEAR[2], [5, 2], [4, 1]);
+  if (girl) {
+    // a bow on top, and lashes on the visor
+    dots(g, "#ffd24a", [4, 1], [5, 2], [6, 2], [7, 2], [8, 1], [4, 2], [8, 2]);
+    dots(g, "#fff4a8", [6, 1]);
+    dots(g, INK, [13, 4], [14, 3], [15, 4]);
+  } else {
+    dots(g, GEAR[2], [5, 2], [4, 1]);
+  }
   outline(g, INK);
   return g;
 }
@@ -149,7 +164,8 @@ const frames = (make: (frame: number) => Grid): Grid[] => [make(0), make(1)];
 const tiers = (own: string, make: (colour: string, frame: number) => Grid): Grid[][] => [own, YELLOW, RED].map((colour) => frames((f) => make(colour, f)));
 
 export const ART = {
-  astronaut: frames(astronaut),
+  astronaut: frames((f) => astronaut(f)),
+  nova: frames((f) => astronaut(f, true)),
   blob: tiers("#63e06a", blob),
   tank: tiers("#8a5cf0", tank),
   bat: tiers("#ff6fc4", bat),

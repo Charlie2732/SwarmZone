@@ -113,6 +113,8 @@ export function createSounds(initiallyOn: boolean) {
     mine: () => tone("square", 190, 150, 0.08, 0.1),
     windup: () => notes("square", [311, 415, 311, 415], 0.09, 0.1, 0.16),
     volley: () => tone("sawtooth", 300, 90, 0.28, 0.18),
+    heart: () => notes("triangle", [988, 1319], 0.12, 0.2, 0.22),
+    healed: () => notes("triangle", [523, 659, 784, 1047, 1319], 0.07, 0.16, 0.24),
     victory: () => {
       notes("square", [523, 523, 523, 659, 784, 659, 784, 1047], 0.13, 0.22, 0.18);
       notes("triangle", [262, 330, 392, 523], 0.26, 0.4, 0.3);

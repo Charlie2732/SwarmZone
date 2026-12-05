@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadSave, parseSave, SAVE_KEY, writeSave } from "../../src/storage/save";
 
-const defaults = { version: 2, bestTime: 0, soundOn: true, musicOn: true, unlocked: ["shot"] };
+const defaults = { version: 2, bestTime: 0, soundOn: true, musicOn: true, unlocked: ["shot"], hero: "astro" };
 
 function memory() {
   const data = new Map<string, string>();
@@ -39,9 +39,9 @@ describe("saved data", () => {
   });
   it("writes under one key and reads back", () => {
     const store = memory();
-    writeSave(store, { version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"] });
+    writeSave(store, { version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"], hero: "nova" });
     expect([...store.data.keys()]).toEqual([SAVE_KEY]);
-    expect(loadSave(store)).toEqual({ version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"] });
+    expect(loadSave(store)).toEqual({ version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"], hero: "nova" });
   });
   it("plays on without usable storage", () => {
     expect(loadSave(broken)).toEqual(defaults);

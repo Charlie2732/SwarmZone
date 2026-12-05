@@ -37,7 +37,7 @@ const figure = (frames: Grid[]) => ({
 
 export function createSprites() {
   return {
-    astronaut: ART.astronaut.map(image),
+    heroes: { astro: ART.astronaut.map(image), nova: ART.nova.map(image) },
     blob: ART.blob.map(figure),
     tank: ART.tank.map(figure),
     bat: ART.bat.map(figure),
