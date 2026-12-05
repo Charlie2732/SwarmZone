@@ -1,5 +1,6 @@
+import type { WeaponId } from "./arms";
 import type { MonsterKind } from "./state";
-import type { UpgradeId } from "./upgrades";
+import type { ChoiceId } from "./upgrades";
 
 interface Point {
   x: number;
@@ -14,7 +15,14 @@ export type GameEvent =
   | { type: "crystal"; value: number }
   | { type: "damaged"; amount: number }
   | { type: "level"; level: number }
-  | { type: "upgrade"; id: UpgradeId }
+  | { type: "upgrade"; id: ChoiceId }
+  | { type: "unlock"; id: WeaponId }
+  | ({ type: "rocket" } & Point)
+  | ({ type: "explosion"; radius: number } & Point)
+  | ({ type: "laser"; toX: number; toY: number; width: number } & Point)
+  | { type: "lightning"; points: Point[] }
+  | ({ type: "saw" } & Point)
+  | ({ type: "mine" } & Point)
   | ({ type: "blast"; radius: number } & Point)
   | ({ type: "bossArrived" } & Point)
   | ({ type: "bossDefeated" } & Point)

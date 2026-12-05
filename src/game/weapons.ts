@@ -11,6 +11,7 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
     dropCrystal(round, m.x, m.y, m.crystalValue);
     return;
   }
+  round.pendingUnlocks++;
   for (let i = 0; i < BOSS.crystals; i++) {
     const x = m.x + (random(round.rng) - 0.5) * BOSS.spread;
     const y = m.y + (random(round.rng) - 0.5) * BOSS.spread;
@@ -28,11 +29,12 @@ export function damageMonster(round: Round, m: Monster, amount: number, events: 
   if (m.health <= 0) defeat(round, m, events);
 }
 
-function nearestInRange(round: Round): Monster | null {
+export function nearestMonster(round: Round, from: Vector, range: number, skip?: ReadonlySet<Monster>): Monster | null {
   let nearest: Monster | null = null;
-  let best = SHOT.range * SHOT.range;
+  let best = range * range;
   for (const m of round.monsters) {
-    const squared = (m.x - round.player.x) ** 2 + (m.y - round.player.y) ** 2;
+    if (m.health <= 0 || skip?.has(m)) continue;
+    const squared = (m.x - from.x) ** 2 + (m.y - from.y) ** 2;
     if (squared < best) {
       best = squared;
       nearest = m;
@@ -41,13 +43,11 @@ function nearestInRange(round: Round): Monster | null {
   return nearest;
 }
 
-export function fireWeapon(round: Round, dt: number, events: GameEvent[]): void {
-  round.shotTimer -= dt;
-  if (round.shotTimer > 0) return;
-  const target = nearestInRange(round);
-  if (!target) return;
+/** One volley of normal shots. Returns false when nothing is in range. */
+export function fireShots(round: Round, damage: number, events: GameEvent[]): boolean {
   const { player } = round;
-  round.shotTimer = player.shotDelay;
+  const target = nearestMonster(round, player, SHOT.range);
+  if (!target) return false;
   const aim = Math.atan2(target.y - player.y, target.x - player.x);
   for (let i = 0; i < player.shotsPerVolley; i++) {
     const angle = aim + (i - (player.shotsPerVolley - 1) / 2) * SHOT.spread;
@@ -58,10 +58,12 @@ export function fireWeapon(round: Round, dt: number, events: GameEvent[]): void 
       vy: Math.sin(angle) * SHOT.speed,
       timeLeft: SHOT.life,
       pierceLeft: player.pierce,
+      damage,
       alreadyHit: new Set(),
     });
   }
   events.push({ type: "shot", x: player.x, y: player.y });
+  return true;
 }
 
 function pushBack(m: Monster, shot: Shot): void {
@@ -81,7 +83,7 @@ export function moveShots(round: Round, dt: number, events: GameEvent[]): void {
       if (m.health <= 0 || shot.alreadyHit.has(m)) continue;
       if ((m.x - shot.x) ** 2 + (m.y - shot.y) ** 2 >= (m.radius + SHOT.reach) ** 2) continue;
       shot.alreadyHit.add(m);
-      damageMonster(round, m, round.player.damage, events);
+      damageMonster(round, m, shot.damage, events);
       pushBack(m, shot);
       if (shot.pierceLeft-- <= 0) {
         shot.timeLeft = 0;

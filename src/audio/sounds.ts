@@ -90,9 +90,31 @@ export function createSounds(initiallyOn: boolean) {
       notes("square", [392, 523, 659, 784], 0.1, 0.25, 0.12, 0.3);
     },
     gameOver: () => notes("triangle", [392, 330, 262, 196], 0.24, 0.4, 0.3),
+    rocket: () => {
+      noise(300, 2200, 0.28, 0.16);
+      tone("sawtooth", 90, 260, 0.25, 0.08);
+    },
+    explosion: () => {
+      noise(1200, 80, 0.28, 0.35);
+      tone("sine", 110, 40, 0.22, 0.3);
+    },
+    laser: () => {
+      tone("sawtooth", 1800, 240, 0.2, 0.13);
+      tone("sine", 2400, 900, 0.12, 0.1);
+    },
+    lightning: () => {
+      notes("square", [1500, 320, 2100, 180], 0.035, 0.04, 0.09);
+      noise(8000, 2000, 0.14, 0.2);
+    },
+    saw: () => {
+      tone("sawtooth", 240, 520, 0.16, 0.1);
+      tone("sawtooth", 520, 200, 0.18, 0.1, 0.15);
+    },
+    mine: () => tone("square", 190, 150, 0.08, 0.1),
   };
 
   return {
+    context: (): AudioContext | null => context,
     /** Browsers allow sound only after a tap or key press. */
     unlock() {
       try {

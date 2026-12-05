@@ -44,6 +44,18 @@ describe("effects", () => {
     expect(boss.shakeStrength).toBeGreaterThan(hurt.shakeStrength);
     expect(boss.shakeTime).toBeGreaterThan(hurt.shakeTime);
   });
+  it("shows laser and lightning as short lines, and explosions as rings", () => {
+    const fx = createEffects();
+    applyEvents(fx, [
+      { type: "laser", toX: 100, toY: 0, width: 6, ...at },
+      { type: "lightning", points: [at, { x: 5, y: 5 }] },
+      { type: "explosion", radius: 50, ...at },
+    ], half);
+    expect(fx.beams).toHaveLength(2);
+    expect(fx.rings).toHaveLength(1);
+    updateEffects(fx, 1);
+    expect([fx.beams.length, fx.rings.length]).toEqual([0, 0]);
+  });
   it("shows a ring for a shock wave and a warning for a boss, then removes them", () => {
     const fx = createEffects();
     applyEvents(fx, [{ type: "blast", radius: 84, ...at }, { type: "bossArrived", ...at }], half);

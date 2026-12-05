@@ -83,7 +83,8 @@ describe("level up", () => {
     const g = playing();
     g.round.crystalProgress = 5;
     wait(g, DT);
-    const id = g.round.offered[1]!;
+    g.round.offered = ["rate", "magnet", "speed"];
+    const id = "magnet";
     expect(choose(g, 1)).toEqual([]);
     wait(g, 0.6);
     expect(choose(g, 1)).toContainEqual({ type: "upgrade", id });
@@ -104,6 +105,7 @@ describe("level up", () => {
   it("restores health instead when nothing is left to choose", () => {
     const g = playing();
     for (const u of UPGRADES) g.round.upgradeSteps[u.id] = u.maxStep;
+    g.round.weapons[0]!.step = 5;
     g.round.player.health = 3;
     g.round.crystalProgress = 5;
     wait(g, DT);

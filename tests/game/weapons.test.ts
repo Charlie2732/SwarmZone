@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../src/game/events";
 import type { Round } from "../../src/game/state";
-import { fireWeapon, moveShots, orbPosition, updateBlast, updateOrbs } from "../../src/game/weapons";
+import { moveShots, orbPosition, updateBlast, updateOrbs } from "../../src/game/weapons";
+import { updateWeapons } from "../../src/game/arsenal";
 import { addMonster, DT, quietRound } from "../helpers";
 
 function shoot(round: Round, events: GameEvent[] = []) {
-  round.shotTimer = 0;
-  fireWeapon(round, DT, events);
+  round.weapons[0]!.timer = 0;
+  updateWeapons(round, DT, events);
   for (let i = 0; i < 60; i++) moveShots(round, DT, events);
 }
 
@@ -15,19 +16,19 @@ describe("weapon", () => {
     const r = quietRound();
     addMonster(r, "blob", 200, 0);
     addMonster(r, "blob", 0, -100);
-    r.shotTimer = 0;
+    r.weapons[0]!.timer = 0;
     const events: GameEvent[] = [];
-    fireWeapon(r, DT, events);
+    updateWeapons(r, DT, events);
     expect(r.shots).toHaveLength(1);
     expect(r.shots[0]!.vy).toBeCloseTo(-260);
-    expect(r.shotTimer).toBeCloseTo(0.7);
+    expect(r.weapons[0]!.timer).toBeCloseTo(0.7);
     expect(events).toEqual([expect.objectContaining({ type: "shot" })]);
   });
   it("holds fire when nothing is within range", () => {
     const r = quietRound();
     addMonster(r, "blob", 300, 0);
-    r.shotTimer = 0;
-    fireWeapon(r, DT, []);
+    r.weapons[0]!.timer = 0;
+    updateWeapons(r, DT, []);
     expect(r.shots).toEqual([]);
   });
   it("damages, reports the hit and uses up the shot", () => {
@@ -56,7 +57,7 @@ describe("weapon", () => {
   });
   it("lets shots expire", () => {
     const r = quietRound();
-    r.shots.push({ x: 0, y: 0, vx: 260, vy: 0, timeLeft: 1.1, pierceLeft: 0, alreadyHit: new Set() });
+    r.shots.push({ x: 0, y: 0, vx: 260, vy: 0, timeLeft: 1.1, pierceLeft: 0, damage: 1, alreadyHit: new Set() });
     moveShots(r, 1.2, []);
     expect(r.shots[0]!.timeLeft).toBeLessThanOrEqual(0);
   });
@@ -67,8 +68,8 @@ describe("weapon upgrades", () => {
     const r = quietRound();
     r.player.shotsPerVolley = 3;
     addMonster(r, "blob", 100, 0);
-    r.shotTimer = 0;
-    fireWeapon(r, DT, []);
+    r.weapons[0]!.timer = 0;
+    updateWeapons(r, DT, []);
     expect(r.shots).toHaveLength(3);
     expect(r.shots[0]!.vy).toBeLessThan(0);
     expect(r.shots[2]!.vy).toBeGreaterThan(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardRects, commandForTap, contains, pauseButton, soundButton, viewFor, type Rect } from "../../src/render/layout";
+import { cardRects, commandForTap, gridRects, contains, musicButton, pauseButton, soundButton, viewFor, type Rect } from "../../src/render/layout";
 
 const tall = { width: 360, height: 640 }, wide = { width: 780, height: 360 };
 const middle = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -34,6 +34,26 @@ describe("upgrade cards", () => {
   });
 });
 
+describe("weapon cards", () => {
+  it.each([tall, wide, { width: 640, height: 360 }])("fit six without overlapping (%o)", (view) => {
+    const cards = gridRects(view, 6);
+    for (const c of cards) {
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.x + c.w).toBeLessThanOrEqual(view.width);
+      expect(c.y).toBeGreaterThanOrEqual(100);
+      expect(c.y + c.h).toBeLessThanOrEqual(view.height);
+    }
+    for (let i = 0; i < 6; i++) {
+      for (let j = 0; j < 6; j++) if (i !== j) expect(contains(cards[i]!, middle(cards[j]!))).toBe(false);
+    }
+  });
+  it("are chosen by tapping", () => {
+    for (const screen of ["arm", "unlock"] as const) {
+      expect(commandForTap(screen, middle(gridRects(tall, 5)[4]!), tall, 5)).toEqual({ choose: 4 });
+    }
+  });
+});
+
 describe("taps", () => {
   it("steers during play, except on a button", () => {
     expect(commandForTap("play", { x: 100, y: 400 }, tall, 0)).toBe("steer");
@@ -47,6 +67,12 @@ describe("taps", () => {
     for (const screen of ["title", "pause"] as const) {
       expect(commandForTap(screen, middle(soundButton(tall)), tall, 0)).toBe("mute");
     }
+  });
+  it("has a music button of its own", () => {
+    for (const screen of ["title", "play", "pause"] as const) {
+      expect(commandForTap(screen, middle(musicButton(tall)), tall, 0)).toBe("music");
+    }
+    expect(contains(soundButton(tall), middle(musicButton(tall)))).toBe(false);
   });
   it("chooses the tapped card and nothing beside them", () => {
     const cards = cardRects(tall, 3);

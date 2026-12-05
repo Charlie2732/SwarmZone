@@ -1,11 +1,12 @@
-import type { Game } from "../game/screens";
+import { ARMS, WEAPON_IDS } from "../game/arms";
+import { lockedWeapons, type Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
-import { ORBS } from "../game/tuning";
-import { upgradeById } from "../game/upgrades";
+import { ARSENAL, ORBS } from "../game/tuning";
+import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { STICK, type Stick } from "../input/movement";
 import { EFFECT, type Effects } from "./effects";
-import { cardRects, pauseButton, soundButton, type Rect } from "./layout";
+import { cardRects, gridRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 
 export interface Scene {
@@ -14,6 +15,7 @@ export interface Scene {
   effects: Effects;
   stick: Stick | null;
   soundOn: boolean;
+  musicOn: boolean;
   shake: Vector;
 }
 
@@ -84,6 +86,53 @@ function monsters(g: G, round: Round, sprites: Sprites) {
   }
 }
 
+function mines(g: G, round: Round) {
+  for (const m of round.mines) {
+    circle(g, m.x, m.y, 7, C.green, true);
+    circle(g, m.x, m.y, 5, C.ink, true);
+    box(g, m.x - 2, m.y - 2, 4, 4, m.age < ARSENAL.mine.armTime ? C.stone : C.coral);
+  }
+}
+
+function beams(g: G, effects: Effects) {
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  for (const beam of effects.beams) {
+    g.globalAlpha = beam.life / EFFECT.beamTime;
+    for (const [width, colour] of [[beam.width * 2, C[beam.colour]], [Math.max(1.5, beam.width * 0.6), C.cream]] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.beginPath();
+      beam.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+function rocketsAndBlades(g: G, round: Round) {
+  for (const r of round.rockets) {
+    g.save();
+    g.translate(r.x, r.y);
+    g.rotate(r.angle);
+    box(g, -12, -2, 5, 4, C.gold);
+    box(g, -7, -4, 13, 8, C.cream);
+    box(g, 6, -3, 4, 6, C.coral);
+    box(g, -7, -6, 4, 12, C.coral);
+    g.restore();
+  }
+  for (const b of round.blades) {
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(b.age * 18);
+    box(g, -12, -3, 24, 6, C.teal);
+    box(g, -3, -12, 6, 24, C.teal);
+    circle(g, 0, 0, 7, C.cream, true);
+    circle(g, 0, 0, 2, C.ink, true);
+    g.restore();
+  }
+}
+
 function world(g: G, scene: Scene, sprites: Sprites) {
   const { game, view, effects, shake } = scene;
   const { round } = game;
@@ -99,14 +148,19 @@ function world(g: G, scene: Scene, sprites: Sprites) {
     box(g, c.x - 5, c.y - 2, 10, 4, colour);
     box(g, c.x - 2, c.y - 2, 4, 4, C.cream);
   }
+  mines(g, round);
   for (const ring of effects.rings) {
     const left = ring.life / EFFECT.ringTime;
+    const at = ring.colour ? ring : player;
+    const colour = ring.colour ? C.coral : C.violet;
     g.globalAlpha = left;
-    circle(g, player.x, player.y, ring.radius * (1 - left * 0.8), C.violet, false);
-    circle(g, player.x, player.y, ring.radius * (1 - left * 0.8) * 0.85, C.violet, false);
+    circle(g, at.x, at.y, ring.radius * (1 - left * 0.8), colour, false);
+    circle(g, at.x, at.y, ring.radius * (1 - left * 0.8) * 0.85, ring.colour ? C.gold : colour, false);
     g.globalAlpha = 1;
   }
   monsters(g, round, sprites);
+  beams(g, effects);
+  rocketsAndBlades(g, round);
   for (const s of round.shots) {
     box(g, s.x - 3, s.y - 3, 6, 6, C.gold);
     box(g, s.x - 1, s.y - 1, 2, 2, C.cream);
@@ -199,7 +253,33 @@ function drawSoundButton(g: G, view: View, soundOn: boolean, label: boolean) {
     g.lineTo(r.x + 22, r.y + 23);
   }
   g.stroke();
-  if (label) text(g, soundOn ? "LJUD PÅ" : "LJUD AV", r.x + r.w / 2, r.y + r.h + 14, 11, C.stone);
+  if (label) buttonLabel(g, r, "LJUD", soundOn);
+}
+
+function buttonLabel(g: G, r: Rect, name: string, on: boolean) {
+  text(g, name, r.x + r.w / 2, r.y + r.h + 13, 10, C.stone);
+  text(g, on ? "PÅ" : "AV", r.x + r.w / 2, r.y + r.h + 25, 10, C.stone);
+}
+
+function drawMusicButton(g: G, view: View, musicOn: boolean, label: boolean) {
+  const r = musicButton(view);
+  button(g, r);
+  const colour = musicOn ? C.cream : C.stone;
+  // two joined notes
+  box(g, r.x + 13, r.y + 10, 3, 15, colour);
+  box(g, r.x + 25, r.y + 8, 3, 15, colour);
+  box(g, r.x + 13, r.y + 8, 15, 4, colour);
+  circle(g, r.x + 11, r.y + 25, 4, colour, true);
+  circle(g, r.x + 23, r.y + 23, 4, colour, true);
+  if (!musicOn) {
+    g.strokeStyle = C.coral;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(r.x + 6, r.y + 30);
+    g.lineTo(r.x + 30, r.y + 6);
+    g.stroke();
+  }
+  if (label) buttonLabel(g, r, "MUSIK", musicOn);
 }
 
 function drawPauseButton(g: G, view: View) {
@@ -230,18 +310,48 @@ function upgradeCards(g: G, game: Game, view: View) {
   text(g, "NY NIVÅ!", view.width / 2, top - 46, 30, C.gold);
   text(g, "Välj en uppgradering", view.width / 2, top - 20, 14, C.cream);
   round.offered.forEach((id, i) => {
-    const upgrade = upgradeById(id);
+    const choice = describeChoice(round, id);
     const r = cards[i]!;
-    const colour = C[upgrade.colour];
+    const colour = C[choice.colour];
     const middle = r.x + r.w / 2;
-    const step = round.upgradeSteps[id] ?? 0;
-    box(g, r.x, r.y, r.w, r.h, C.deep);
-    g.strokeStyle = colour;
-    g.lineWidth = 3;
-    g.strokeRect(r.x, r.y, r.w, r.h);
-    text(g, upgrade.name, middle, r.y + r.h / 2 - 12, wide ? 14 : 19, colour);
-    text(g, upgrade.text, middle, r.y + r.h / 2 + 14, wide ? 11 : 13, C.cream);
-    text(g, step ? `steg ${step + 1}` : "NY", middle, r.y + r.h - 10, 11, C.stone);
+    frame(g, r, colour);
+    text(g, choice.name, middle, r.y + r.h / 2 - 12, wide ? 14 : 19, colour);
+    text(g, choice.text, middle, r.y + r.h / 2 + 14, wide ? 11 : 13, C.cream);
+    text(g, choice.tag, middle, r.y + r.h - 10, 11, choice.tag === "NYTT VAPEN" ? C.gold : C.stone);
+  });
+}
+
+function frame(g: G, r: Rect, colour: string) {
+  box(g, r.x, r.y, r.w, r.h, C.deep);
+  g.strokeStyle = colour;
+  g.lineWidth = 3;
+  g.strokeRect(r.x, r.y, r.w, r.h);
+}
+
+/** Starting weapon (all six, locked ones greyed) or the unlock after a boss (locked ones only). */
+function weaponCards(g: G, game: Game, view: View) {
+  const unlocking = game.screen === "unlock";
+  const ids = unlocking ? lockedWeapons(game) : WEAPON_IDS;
+  const cards = gridRects(view, ids.length);
+  const top = cards[0]?.y ?? view.height / 2;
+  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.88)");
+  text(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", view.width / 2, top - 38, 28, C.gold);
+  text(g, unlocking ? "Välj ett att låsa upp" : "Besegra bossar för att låsa upp fler", view.width / 2, top - 16, 12, C.cream);
+  const small = view.width > view.height;
+  ids.forEach((id, i) => {
+    const r = cards[i]!;
+    const open = unlocking || game.unlocked.includes(id);
+    const { name, text: description, colour } = ARMS[id];
+    const middle = r.x + r.w / 2;
+    const marked = !unlocking && id === game.lastWeapon;
+    frame(g, r, open ? C[colour] : C.deep);
+    if (marked) {
+      g.strokeStyle = C.cream;
+      g.lineWidth = 2;
+      g.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
+    }
+    text(g, name, middle, r.y + r.h / 2 - 4, small ? 15 : 17, open ? C[colour] : C.stone);
+    text(g, open ? description : "LÅST", middle, r.y + r.h / 2 + 16, 11, open ? C.cream : C.stone);
   });
 }
 
@@ -263,25 +373,34 @@ function gameOver(g: G, game: Game, view: View) {
 }
 
 export function draw(g: G, scene: Scene, sprites: Sprites): void {
-  const { game, view, effects, soundOn } = scene;
+  const { game, view, effects, soundOn, musicOn } = scene;
   g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   g.imageSmoothingEnabled = false;
   world(g, scene, sprites);
   if (game.screen === "title") {
     title(g, view, sprites);
     drawSoundButton(g, view, soundOn, true);
+    drawMusicButton(g, view, musicOn, true);
+    return;
+  }
+  if (game.screen === "arm") {
+    weaponCards(g, game, view);
     return;
   }
   if (game.screen === "play") damageGlow(g, view, effects.glow);
   hud(g, scene);
   if (game.screen === "play") {
     drawSoundButton(g, view, soundOn, false);
+    drawMusicButton(g, view, musicOn, false);
     drawPauseButton(g, view);
   } else if (game.screen === "pick") {
     upgradeCards(g, game, view);
+  } else if (game.screen === "unlock") {
+    weaponCards(g, game, view);
   } else if (game.screen === "pause") {
     pauseScreen(g, view);
     drawSoundButton(g, view, soundOn, true);
+    drawMusicButton(g, view, musicOn, true);
   } else {
     gameOver(g, game, view);
   }

@@ -1,11 +1,13 @@
+import { addWeapon } from "./arsenal";
+import { MAX_WEAPONS, WEAPON_IDS, type WeaponId } from "./arms";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
 import { INPUT_DELAY } from "./tuning";
-import { applyUpgrade, offerUpgrades } from "./upgrades";
+import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "title" | "play" | "pick" | "pause" | "over";
+export type Screen = "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over";
 
 export interface Game {
   screen: Screen;
@@ -13,9 +15,20 @@ export interface Game {
   screenTime: number;
   bestTime: number;
   round: Round;
+  unlocked: WeaponId[];
+  lastWeapon: WeaponId;
 }
 
-export const createGame = (bestTime: number): Game => ({ screen: "title", screenTime: 0, bestTime, round: createRound(0) });
+export const createGame = (bestTime: number, unlocked: readonly WeaponId[] = ["shot"]): Game => ({
+  screen: "title",
+  screenTime: 0,
+  bestTime,
+  round: createRound(0),
+  unlocked: [...unlocked],
+  lastWeapon: "shot",
+});
+
+export const lockedWeapons = (game: Game): WeaponId[] => WEAPON_IDS.filter((id) => !game.unlocked.includes(id));
 
 function show(game: Game, screen: Screen): void {
   game.screen = screen;
@@ -24,10 +37,20 @@ function show(game: Game, screen: Screen): void {
 
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 
-export function start(game: Game, seed: number): void {
-  if (game.screen !== "title" && !(game.screen === "over" && !locked(game))) return;
-  game.round = createRound(seed);
+function newRound(game: Game, weapon: WeaponId, seed: number): void {
+  game.lastWeapon = weapon;
+  game.round = createRound(seed, weapon, game.unlocked);
   show(game, "play");
+}
+
+/** From the title or result screen, or confirming the marked weapon. */
+export function start(game: Game, seed: number): void {
+  if (game.screen !== "title" && locked(game)) return;
+  if (game.screen === "arm") newRound(game, game.lastWeapon, seed);
+  else if (game.screen === "title" || game.screen === "over") {
+    if (game.unlocked.length > 1) show(game, "arm");
+    else newRound(game, "shot", seed);
+  }
 }
 
 export function pause(game: Game): void {
@@ -54,10 +77,41 @@ function levelUp(game: Game, events: GameEvent[]): void {
   if (game.screen !== "play") show(game, "play");
 }
 
-export function choose(game: Game, index: number): GameEvent[] {
+/** After a step or an unlock: pending unlocks first, then levels. */
+function reward(game: Game, events: GameEvent[]): void {
+  if (game.round.pendingUnlocks > 0 && lockedWeapons(game).length) {
+    show(game, "unlock");
+    return;
+  }
+  game.round.pendingUnlocks = 0;
+  levelUp(game, events);
+}
+
+function unlock(game: Game, index: number): GameEvent[] {
+  const id = lockedWeapons(game)[index];
+  if (!id) return [];
+  const { round } = game;
+  game.unlocked.push(id);
+  round.available.push(id);
+  if (round.weapons.length < MAX_WEAPONS) addWeapon(round, id);
+  round.pendingUnlocks--;
+  const events: GameEvent[] = [{ type: "unlock", id }];
+  reward(game, events);
+  return events;
+}
+
+/** A card or number key: a starting weapon, an unlock or a level-up choice. */
+export function choose(game: Game, index: number, seed = 0): GameEvent[] {
+  if (locked(game)) return [];
+  if (game.screen === "arm") {
+    const weapon = WEAPON_IDS[index];
+    if (weapon && game.unlocked.includes(weapon)) newRound(game, weapon, seed);
+    return [];
+  }
+  if (game.screen === "unlock") return unlock(game, index);
   const id = game.round.offered[index];
-  if (game.screen !== "pick" || locked(game) || !id) return [];
-  applyUpgrade(game.round, id);
+  if (game.screen !== "pick" || !id) return [];
+  applyChoice(game.round, id);
   game.round.offered = [];
   const events: GameEvent[] = [{ type: "upgrade", id }];
   levelUp(game, events);
@@ -75,7 +129,7 @@ export function advance(game: Game, move: Vector, view: View, dt: number): GameE
     show(game, "over");
     events.push({ type: "gameOver" });
   } else {
-    levelUp(game, events);
+    reward(game, events);
   }
   return events;
 }

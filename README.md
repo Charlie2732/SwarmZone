@@ -10,4 +10,8 @@ npm test
 npm run build   # static files in dist/
 ```
 
-Specification and plan: `specs/001-first-playable-version/`. `prototype/` is the original sketch.
+Sound effects and music have separate buttons (M and N).
+
+Add `?allavapen` to the address on the development server to try every weapon (nothing is saved).
+
+Specifications and plans: `specs/`. `prototype/` is the original sketch.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allowSound, createLimiter, SOUND_NAMES, soundFor } from "../../src/audio/limiter";
 
 describe("sounds", () => {
-  it("has the eleven sounds of the specification", () => expect(SOUND_NAMES).toHaveLength(11));
+  it("has eleven basic and six weapon sounds", () => expect(SOUND_NAMES).toHaveLength(17));
   it("maps every event to its own sound", () => {
     const at = { x: 0, y: 0 };
     const names = [
@@ -11,7 +11,9 @@ describe("sounds", () => {
       soundFor({ type: "damaged", amount: 1 }), soundFor({ type: "level", level: 2 }),
       soundFor({ type: "upgrade", id: "rate" }), soundFor({ type: "blast", radius: 1, ...at }),
       soundFor({ type: "bossArrived", ...at }), soundFor({ type: "bossDefeated", ...at }),
-      soundFor({ type: "gameOver" }),
+      soundFor({ type: "gameOver" }), soundFor({ type: "rocket", ...at }),
+      soundFor({ type: "explosion", radius: 1, ...at }), soundFor({ type: "laser", toX: 1, toY: 1, width: 1, ...at }),
+      soundFor({ type: "lightning", points: [at] }), soundFor({ type: "saw", ...at }), soundFor({ type: "mine", ...at }),
     ];
     expect(new Set(names)).toEqual(new Set(SOUND_NAMES));
   });

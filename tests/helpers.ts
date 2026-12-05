@@ -9,7 +9,7 @@ export const STILL = { x: 0, y: 0 };
 export function quietRound(seed = 1): Round {
   const round = createRound(seed);
   round.spawnTimer = 1e9;
-  round.shotTimer = 1e9;
+  round.weapons[0]!.timer = 1e9;
   return round;
 }
 

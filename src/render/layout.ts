@@ -24,6 +24,8 @@ export const pauseButton = (view: View): Rect => ({ x: view.width - BUTTON - 8, 
 
 export const soundButton = (view: View): Rect => ({ x: view.width - 2 * BUTTON - 16, y: BUTTON_TOP, w: BUTTON, h: BUTTON });
 
+export const musicButton = (view: View): Rect => ({ x: view.width - 3 * BUTTON - 24, y: BUTTON_TOP, w: BUTTON, h: BUTTON });
+
 export function cardRects(view: View, count: number): Rect[] {
   const wide = view.width > view.height;
   const gap = 12;
@@ -37,12 +39,32 @@ export function cardRects(view: View, count: number): Rect[] {
   );
 }
 
+/** Weapon cards: a column in portrait, rows of three in landscape. */
+export function gridRects(view: View, count: number): Rect[] {
+  const wide = view.width > view.height;
+  const gap = 10;
+  const columns = wide ? Math.min(3, count) : 1;
+  const rows = Math.ceil(count / columns);
+  const w = wide ? Math.min(200, (view.width - 60) / 3) : Math.min(310, view.width - 40);
+  const h = wide ? 96 : Math.min(70, (view.height - 150) / rows - gap);
+  const total = rows * h + (rows - 1) * gap;
+  const top = Math.max(110, view.height / 2 - total / 2 + 30);
+  const left = view.width / 2 - (columns * w + (columns - 1) * gap) / 2;
+  return Array.from({ length: count }, (_, i) => ({
+    x: left + (i % columns) * (w + gap),
+    y: top + Math.floor(i / columns) * (h + gap),
+    w,
+    h,
+  }));
+}
+
 export const contains = (r: Rect, p: Vector): boolean => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 /** What a tap or click means. "steer" starts the thumb control. */
 export function commandForTap(screen: Screen, p: Vector, view: View, cards: number): Command | "steer" | null {
   const sound = screen === "title" || screen === "play" || screen === "pause";
   if (sound && contains(soundButton(view), p)) return "mute";
+  if (sound && contains(musicButton(view), p)) return "music";
   switch (screen) {
     case "title":
     case "over":
@@ -51,8 +73,11 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
       return "resume";
     case "play":
       return contains(pauseButton(view), p) ? "pause" : "steer";
+    case "arm":
+    case "unlock":
     case "pick": {
-      const index = cardRects(view, cards).findIndex((r) => contains(r, p));
+      const rects = screen === "pick" ? cardRects(view, cards) : gridRects(view, cards);
+      const index = rects.findIndex((r) => contains(r, p));
       return index < 0 ? null : { choose: index };
     }
   }

@@ -45,12 +45,18 @@ export function movementFrom(keys: ReadonlySet<string>, stick: Stick | null): Ve
   return length > 1 ? { x: x / length, y: y / length } : { x, y };
 }
 
-export type Command = "start" | "pause" | "resume" | "mute" | { choose: number };
+export type Command = "start" | "pause" | "resume" | "mute" | "music" | { choose: number };
 
 export function commandForKey(screen: Screen, key: string): Command | null {
   const confirm = key === "enter" || key === " ";
   const pauseKey = key === "p" || key === "escape";
-  if (key === "m" && screen !== "pick" && screen !== "over") return "mute";
+  const settings = screen === "title" || screen === "play" || screen === "pause";
+  if (settings && key === "m") return "mute";
+  if (settings && key === "n") return "music";
+  const number = (count: number): Command | null => {
+    const value = Number(key);
+    return key.length === 1 && value >= 1 && value <= count ? { choose: value - 1 } : null;
+  };
   switch (screen) {
     case "title":
     case "over":
@@ -59,7 +65,11 @@ export function commandForKey(screen: Screen, key: string): Command | null {
       return pauseKey ? "pause" : null;
     case "pause":
       return confirm || pauseKey ? "resume" : null;
+    case "arm":
+      return confirm ? "start" : number(6);
+    case "unlock":
+      return number(5);
     case "pick":
-      return ["1", "2", "3"].includes(key) ? { choose: Number(key) - 1 } : null;
+      return number(3);
   }
 }

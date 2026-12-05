@@ -33,6 +33,17 @@ export const ORBS = { radius: 52, size: 8, turnSpeed: 2.6, baseDamage: 0.75, dam
 
 export const BLAST = { baseDelay: 5.2, delayPerStep: 0.7, baseRadius: 70, radiusPerStep: 14, baseDamage: 1.125, damagePerStep: 0.75 };
 
+/** Base values at step one. */
+export const ARSENAL = {
+  stepBonus: 0.3,
+  shot: { damage: 0.75, delay: 0.7 },
+  rocket: { damage: 2.2, delay: 2, range: 300, speed: 150, life: 3, radius: 45, radiusPerStep: 7 },
+  laser: { damage: 1.5, delay: 1.8, range: 300, width: 6, widthPerStep: 2 },
+  lightning: { damage: 1.2, delay: 1.5, range: 240, jumps: 2, jumpRange: 100 },
+  saw: { damage: 1.2, delay: 2.4, range: 220, speed: 220, outTime: 0.6, reach: 12 },
+  mine: { damage: 2.5, delay: 2.2, delayPerStep: 0.2, armTime: 0.4, trigger: 14, radius: 50, radiusPerStep: 6, life: 20, max: 25 },
+};
+
 export const CRYSTALS = { max: 300, pullSpeed: 240, collectDistance: 12 };
 
 export const FLASH_TIME = 0.08;

@@ -1,7 +1,11 @@
+/// <reference types="vite/client" />
 import { soundFor } from "./audio/limiter";
+import { createMusic } from "./audio/music";
+import { songFor } from "./audio/songs";
 import { createSounds } from "./audio/sounds";
+import { WEAPON_IDS } from "./game/arms";
 import type { GameEvent } from "./game/events";
-import { advance, choose, createGame, pause, resume, start } from "./game/screens";
+import { advance, choose, createGame, lockedWeapons, pause, resume, start } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -9,6 +13,7 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
+import { wantsAllWeapons } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -21,10 +26,13 @@ function browserStore(): Store | null {
   }
 }
 
-const store = browserStore();
-const save = loadSave(store);
-const game = createGame(save.bestTime);
+const testing = wantsAllWeapons(location.search, import.meta.env.DEV);
+// while trying out all weapons nothing is saved, so real progress stays as it was
+const save = loadSave(browserStore());
+const store = testing ? null : browserStore();
+const game = createGame(save.bestTime, testing ? WEAPON_IDS : save.unlocked);
 const sounds = createSounds(save.soundOn);
+const music = createMusic(sounds.context);
 const sprites = createSprites();
 let effects = createEffects();
 let view = viewFor(innerWidth, innerHeight, devicePixelRatio || 1);
@@ -43,36 +51,45 @@ function handle(events: GameEvent[]) {
   for (const event of events) {
     const name = soundFor(event);
     if (name) sounds.play(name);
-    if (event.type === "gameOver") {
+    if (event.type === "gameOver" || event.type === "unlock") {
       save.bestTime = game.bestTime;
+      save.unlocked = [...game.unlocked];
       writeSave(store, save);
     }
   }
 }
 
+const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+
 function run(command: Command) {
+  const previous = game.round;
   if (command === "mute") {
     save.soundOn = !save.soundOn;
     sounds.setOn(save.soundOn);
     writeSave(store, save);
+  } else if (command === "music") {
+    save.musicOn = !save.musicOn;
+    writeSave(store, save);
   } else if (command === "start") {
-    const previous = game.round;
-    start(game, Math.floor(Math.random() * 2 ** 32));
-    if (game.round !== previous) effects = createEffects();
+    start(game, newSeed());
   } else if (command === "pause") {
     pause(game);
   } else if (command === "resume") {
     resume(game);
   } else {
-    handle(choose(game, command.choose));
+    handle(choose(game, command.choose, newSeed()));
   }
+  if (game.round !== previous) effects = createEffects();
   followScreen();
 }
 
 const controls = createControls(canvas, {
   screen: () => game.screen,
   view: () => view,
-  cardCount: () => game.round.offered.length,
+  cardCount: () => {
+    if (game.screen === "arm") return WEAPON_IDS.length;
+    return game.screen === "unlock" ? lockedWeapons(game).length : game.round.offered.length;
+  },
   command: run,
   gesture: () => sounds.unlock(),
 });
@@ -100,9 +117,11 @@ function frame(now: number) {
   if (game.screen === "play" || game.screen === "over") updateEffects(effects, dt);
   handle(advance(game, controls.movement(), view, dt));
   followScreen();
+  const bossAlive = game.round.monsters.some((m) => m.kind === "boss");
+  music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive) : null);
   draw(
     g,
-    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, shake: shakeOffset(effects, Math.random) },
+    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, shake: shakeOffset(effects, Math.random) },
     sprites,
   );
   requestAnimationFrame(frame);

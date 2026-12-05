@@ -1,6 +1,7 @@
+import type { Weapon, WeaponId } from "./arms";
 import { createRng, type Rng } from "./random";
 import { BOSS, LEVELS, PLAYER } from "./tuning";
-import type { UpgradeId } from "./upgrades";
+import type { ChoiceId, UpgradeId } from "./upgrades";
 
 export interface Vector {
   x: number;
@@ -52,7 +53,36 @@ export interface Shot {
   vy: number;
   timeLeft: number;
   pierceLeft: number;
+  damage: number;
   alreadyHit: Set<Monster>;
+}
+
+export interface Rocket {
+  x: number;
+  y: number;
+  angle: number;
+  target: Monster | null;
+  timeLeft: number;
+  damage: number;
+  radius: number;
+}
+
+export interface Blade {
+  x: number;
+  y: number;
+  angle: number;
+  age: number;
+  returning: boolean;
+  damage: number;
+  alreadyHit: Set<Monster>;
+}
+
+export interface Mine {
+  x: number;
+  y: number;
+  age: number;
+  damage: number;
+  radius: number;
 }
 
 export interface Crystal {
@@ -70,21 +100,28 @@ export interface Round {
   crystalProgress: number;
   crystalsNeeded: number;
   spawnTimer: number;
-  shotTimer: number;
   blastTimer: number;
   orbitAngle: number;
   nextBossAt: number;
   player: Player;
   monsters: Monster[];
+  weapons: Weapon[];
+  /** Unlocked weapons, which may be offered during the round. */
+  available: WeaponId[];
+  /** Defeated bosses that have not yet given their unlock. */
+  pendingUnlocks: number;
   shots: Shot[];
+  rockets: Rocket[];
+  blades: Blade[];
+  mines: Mine[];
   crystals: Crystal[];
   upgradeSteps: Partial<Record<UpgradeId, number>>;
-  offered: UpgradeId[];
+  offered: ChoiceId[];
 }
 
 export const nextCrystalsNeeded = (previous: number): number => Math.round(previous * LEVELS.growth + LEVELS.extra);
 
-export function createRound(seed: number): Round {
+export function createRound(seed: number, weapon: WeaponId = "shot", available: readonly WeaponId[] = ["shot"]): Round {
   return {
     rng: createRng(seed),
     time: 0,
@@ -93,7 +130,6 @@ export function createRound(seed: number): Round {
     crystalProgress: 0,
     crystalsNeeded: LEVELS.firstNeed,
     spawnTimer: 0,
-    shotTimer: 0,
     blastTimer: 0,
     orbitAngle: 0,
     nextBossAt: BOSS.every,
@@ -113,7 +149,13 @@ export function createRound(seed: number): Round {
       facing: 1,
     },
     monsters: [],
+    weapons: [{ id: weapon, step: 1, timer: 0 }],
+    available: [...available],
+    pendingUnlocks: 0,
     shots: [],
+    rockets: [],
+    blades: [],
+    mines: [],
     crystals: [],
     upgradeSteps: {},
     offered: [],
