@@ -58,6 +58,8 @@ export function commandForKey(screen: Screen, key: string): Command | null {
     return key.length === 1 && value >= 1 && value <= count ? { choose: value - 1 } : null;
   };
   switch (screen) {
+    case "splash":
+      return null;
     case "title":
     case "over":
     case "won":

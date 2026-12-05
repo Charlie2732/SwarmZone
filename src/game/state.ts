@@ -90,6 +90,8 @@ export interface Crystal {
   y: number;
   value: number;
   pulled: boolean;
+  /** Seconds since it was dropped. */
+  age: number;
 }
 
 export interface Round {

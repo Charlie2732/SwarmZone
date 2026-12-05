@@ -66,6 +66,8 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
   if (sound && contains(soundButton(view), p)) return "mute";
   if (sound && contains(musicButton(view), p)) return "music";
   switch (screen) {
+    case "splash":
+      return null;
     case "title":
     case "over":
     case "won":

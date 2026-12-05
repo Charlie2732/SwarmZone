@@ -27,6 +27,36 @@ describe("crystals", () => {
   });
 });
 
+describe("crystal lifetime", () => {
+  const wait = (r: ReturnType<typeof quietRound>, seconds: number) => {
+    for (let i = 0; i < seconds * 10; i++) collectCrystals(r, 0.1, []);
+  };
+  it("removes a crystal left lying for 10 seconds, without counting it", () => {
+    const r = quietRound();
+    dropCrystal(r, 500, 0, 1);
+    wait(r, 9.8);
+    expect(r.crystals).toHaveLength(1);
+    wait(r, 0.4);
+    expect(r.crystals).toEqual([]);
+    expect(r.crystalProgress).toBe(0);
+  });
+  it("counts each crystal from when it was dropped", () => {
+    const r = quietRound();
+    dropCrystal(r, 500, 0, 1);
+    wait(r, 6);
+    dropCrystal(r, 600, 0, 2);
+    wait(r, 5);
+    expect(r.crystals.map((c) => c.value)).toEqual([2]);
+  });
+  it("lets a crystal already being drawn in arrive", () => {
+    const r = quietRound();
+    dropCrystal(r, 40, 0, 1);
+    r.crystals[0]!.age = 9.99;
+    wait(r, 1);
+    expect(r.crystalProgress).toBe(1);
+  });
+});
+
 describe("levels", () => {
   it("is due when enough is collected, keeping the surplus", () => {
     const r = quietRound();

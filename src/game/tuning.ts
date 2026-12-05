@@ -47,9 +47,12 @@ export const ARSENAL = {
   mine: { damage: 2.5, delay: 2.2, delayPerStep: 0.2, armTime: 0.4, trigger: 14, radius: 50, radiusPerStep: 6, life: 20, max: 25 },
 };
 
-export const CRYSTALS = { max: 300, pullSpeed: 240, collectDistance: 12 };
+export const CRYSTALS = { max: 300, pullSpeed: 240, collectDistance: 12, lifetime: 10, warning: 3 };
 
 export const FLASH_TIME = 0.08;
 
 /** Taps and keys are ignored this long after the upgrade and result screens appear. */
 export const INPUT_DELAY = 0.5;
+
+/** The studio splash, and the title fading in after it. */
+export const INTRO = { splash: 3, fade: 1, fadeSteps: 8 };

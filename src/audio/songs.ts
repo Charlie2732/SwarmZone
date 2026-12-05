@@ -96,7 +96,7 @@ export const SONGS = { action, boss, synth };
 export type SongName = keyof typeof SONGS;
 
 export function songFor(screen: Screen, bossAlive: boolean, stage = 1): SongName | null {
-  if (screen === "pause" || screen === "over" || screen === "won") return null;
+  if (screen === "splash" || screen === "pause" || screen === "over" || screen === "won") return null;
   const inRound = screen === "play" || screen === "pick" || screen === "unlock";
   if (!inRound) return "action";
   if (bossAlive) return "boss";

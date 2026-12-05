@@ -4,15 +4,17 @@ import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { INPUT_DELAY } from "./tuning";
+import { INPUT_DELAY, INTRO } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over" | "won";
+export type Screen = "splash" | "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over" | "won";
 
 export interface Game {
   screen: Screen;
   /** Seconds since the current screen appeared. */
   screenTime: number;
+  /** Seconds the title screen takes to fade in; nothing can be started before. */
+  titleFade: number;
   bestTime: number;
   round: Round;
   unlocked: WeaponId[];
@@ -22,6 +24,7 @@ export interface Game {
 export const createGame = (bestTime: number, unlocked: readonly WeaponId[] = ["shot"]): Game => ({
   screen: "title",
   screenTime: 0,
+  titleFade: 0,
   bestTime,
   round: createRound(0),
   unlocked: [...unlocked],
@@ -35,6 +38,12 @@ function show(game: Game, screen: Screen): void {
   game.screenTime = 0;
 }
 
+/** What the page opens on. */
+export function showSplash(game: Game): void {
+  game.titleFade = INTRO.fade;
+  show(game, "splash");
+}
+
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 
 function newRound(game: Game, weapon: WeaponId, seed: number): void {
@@ -45,7 +54,7 @@ function newRound(game: Game, weapon: WeaponId, seed: number): void {
 
 /** From the title or result screen, or confirming the marked weapon. */
 export function start(game: Game, seed: number): void {
-  if (game.screen !== "title" && locked(game)) return;
+  if (game.screen === "title" ? game.screenTime < game.titleFade : locked(game)) return;
   if (game.screen === "arm") newRound(game, game.lastWeapon, seed);
   else if (game.screen === "title" || game.screen === "over" || game.screen === "won") {
     if (game.unlocked.length > 1) show(game, "arm");
@@ -125,6 +134,8 @@ export function choose(game: Game, index: number, seed = 0): GameEvent[] {
 
 export function advance(game: Game, move: Vector, view: View, dt: number): GameEvent[] {
   game.screenTime += dt;
+  // a hair of slack so that adding up many small steps cannot add a frame
+  if (game.screen === "splash" && game.screenTime >= INTRO.splash - 1e-9) show(game, "title");
   if (game.screen !== "play") return [];
   const { round } = game;
   const events = step(round, move, view, dt);

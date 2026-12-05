@@ -1,7 +1,7 @@
 import { ARMS, WEAPON_IDS } from "../game/arms";
 import { lockedWeapons, type Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
-import { ARSENAL, ORBS, STAGES } from "../game/tuning";
+import { ARSENAL, CRYSTALS, INTRO, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { STICK, type Stick } from "../input/movement";
@@ -9,6 +9,7 @@ import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
 import { glow } from "./glow";
+import { pixels, textWidth } from "./pixelfont";
 import { cardRects, gridRects, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
@@ -79,6 +80,9 @@ let sky: ReturnType<typeof createBackground> | null = null;
 
 function crystals(g: G, round: Round, time: number) {
   for (const c of round.crystals) {
+    // blinks when it is about to disappear
+    const left = CRYSTALS.lifetime - c.age;
+    if (!c.pulled && left < CRYSTALS.warning && Math.floor(left * 6) % 2 === 0) continue;
     const colour = c.value > 1 ? C.gold : C.teal;
     const bob = Math.sin(time * 4 + c.x * 0.1) * 1.2;
     const y = c.y + bob;
@@ -470,6 +474,24 @@ function horizon(g: G, view: View, time: number) {
   g.stroke();
 }
 
+// the studio's colours, as in DropZone
+const STUDIO = { ink: "#0d0b1a", amber: "#ffb030", mist: "#c9c2e8" };
+
+/** A centred line in the studio's pixel font; size is the width of one font pixel. */
+function studioText(g: G, value: string, x: number, y: number, size: number, colour: string) {
+  const left = Math.round(x - (textWidth(value) * size) / 2);
+  for (const [px, py] of pixels(value)) box(g, left + px * size, y + py * size, size, size, colour);
+}
+
+function splash(g: G, view: View) {
+  const x = view.width / 2;
+  const y = Math.round(view.height / 2);
+  box(g, 0, 0, view.width, view.height, STUDIO.ink);
+  studioText(g, "DUTCH GAME", x, y - 58, 4, STUDIO.amber);
+  studioText(g, "STUDIOS", x, y - 14, 4, STUDIO.amber);
+  studioText(g, "presents", x, y + 42, 2, STUDIO.mist);
+}
+
 function title(g: G, view: View, sprites: Sprites, time: number) {
   const x = view.width / 2;
   const y = view.height / 2;
@@ -571,11 +593,23 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   const { game, view, effects, soundOn, musicOn } = scene;
   g.setTransform(view.scale, 0, 0, view.scale, 0, 0);
   g.imageSmoothingEnabled = false;
+  if (game.screen === "splash") {
+    splash(g, view);
+    return;
+  }
   world(g, scene, sprites);
   if (game.screen === "title") {
     title(g, view, sprites, scene.clock);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
+    box(g, 0, view.height - 33, view.width, 33, "rgba(13,11,26,.9)");
+    studioText(g, "© 2026 DUTCH GAME STUDIOS", view.width / 2, view.height - 24, 2, STUDIO.mist);
+    if (game.screenTime < game.titleFade) {
+      const shown = Math.floor((game.screenTime / game.titleFade) * INTRO.fadeSteps) / INTRO.fadeSteps;
+      g.globalAlpha = 1 - shown;
+      box(g, 0, 0, view.width, view.height, STUDIO.ink);
+      g.globalAlpha = 1;
+    }
     return;
   }
   if (game.screen === "arm") {
