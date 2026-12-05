@@ -34,12 +34,21 @@ describe("pixel art", () => {
 
 describe("figures", () => {
   const all: [string, Grid[]][] = [
-    ["astronaut", ART.astronaut], ["blob", ART.blob], ["tank", ART.tank], ["bat", ART.bat],
+    ["astronaut", ART.astronaut],
+    ...(["blob", "tank", "bat"] as const).flatMap((kind) => ART[kind].map((frames, i): [string, Grid[]] => [`${kind} tier ${i}`, frames])),
     ...ART.bosses.map((frames, i): [string, Grid[]] => [`boss ${i + 1}`, frames]),
   ];
   it("include a boss for each of the ten stages, in different colours", () => {
     expect(ART.bosses).toHaveLength(10);
     expect(new Set(ART.bosses.map((f) => f[0]!.cells.join())).size).toBe(10);
+  });
+  it("draw each ordinary monster in three colours with the same shape", () => {
+    for (const kind of ["blob", "tank", "bat"] as const) {
+      const tiers = ART[kind].map((frames) => frames[0]!);
+      expect(tiers).toHaveLength(3);
+      expect(new Set(tiers.map((g) => g.cells.join())).size).toBe(3);
+      expect(new Set(tiers.map((g) => g.cells.map((c) => (c ? 1 : 0)).join())).size).toBe(1);
+    }
   });
   it.each(all)("%s has animation frames of equal size that differ", (_, frames) => {
     expect(frames.length).toBeGreaterThanOrEqual(2);

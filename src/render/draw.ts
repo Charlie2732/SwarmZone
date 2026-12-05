@@ -101,7 +101,7 @@ function crystals(g: G, round: Round, time: number) {
 function monsters(g: G, round: Round, sprites: Sprites) {
   for (const m of round.monsters) {
     const index = (round.stage - 1) % sprites.bosses.length;
-    const looks = m.kind === "boss" ? sprites.bosses[index]! : sprites[m.kind];
+    const looks = m.kind === "boss" ? sprites.bosses[index]! : sprites[m.kind][m.tier]!;
     const rate = m.kind === "bat" ? 9 : m.kind === "boss" ? 3 : 4;
     const frame = frameAt(round.time, 2, rate, m.maxHealth * 7);
     const image = looks[m.flash > 0 ? "hit" : "normal"][frame]!;

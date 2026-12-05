@@ -1,7 +1,7 @@
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, MonsterKind, Round, View } from "./state";
-import { MONSTERS, STAGES, SWARM } from "./tuning";
+import { MONSTERS, STAGES, SWARM, TIERS_FROM } from "./tuning";
 
 export function createMonster(kind: MonsterKind, x: number, y: number, time: number, stage = 1): Monster {
   const base = MONSTERS[kind];
@@ -9,6 +9,7 @@ export function createMonster(kind: MonsterKind, x: number, y: number, time: num
   const health = base.health * (1 + time / SWARM.healthGrowthTime) * (1 + STAGES.healthPerStage * earlier);
   return {
     kind,
+    tier: kind === "boss" ? 0 : TIERS_FROM.filter((from) => time >= from).length,
     x,
     y,
     health,

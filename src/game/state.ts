@@ -34,6 +34,8 @@ export type MonsterKind = "blob" | "bat" | "tank" | "boss";
 
 export interface Monster {
   kind: MonsterKind;
+  /** How toughened it was when born: 0, 1 or 2. Decides its colour. */
+  tier: number;
   x: number;
   y: number;
   health: number;

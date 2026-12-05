@@ -25,6 +25,9 @@ export const SWARM = {
   spawnMargin: 30,
 };
 
+/** Ordinary monsters born after these times show it in a new colour. */
+export const TIERS_FROM = [90, 180];
+
 /** Ten stages, each ended by a boss that is stronger than the one before. */
 export const STAGES = { count: 10, healthPerStage: 0.25, damagePerStage: 0.05, speedPerStage: 0.04 };
 

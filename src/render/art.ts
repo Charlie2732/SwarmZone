@@ -1,7 +1,9 @@
-import { blank, dots, ellipse, outline, ramp, rect, type Grid } from "./pixelart";
+import { blank, dots, ellipse, mix, outline, ramp, rect, type Grid } from "./pixelart";
 
 export const INK = "#0d0b1e";
 const WHITE = "#fdf8e8";
+const YELLOW = "#ffcf3a";
+const RED = "#f0404c";
 const SUIT = ramp("#e6e2f2");
 const GEAR = ramp("#7f7aa8");
 const VISOR = ramp("#2f8ff0");
@@ -40,9 +42,9 @@ function eye(g: Grid, x: number, y: number, size: number, iris: string): void {
   dots(g, INK, [x + size - 1, y + size - 1]);
 }
 
-function blob(frame: number): Grid {
+function blob(colour: string, frame: number): Grid {
   const g = blank(17, 16);
-  const body = ramp("#63e06a");
+  const body = ramp(colour);
   const squash = frame ? 1 : 0;
   ellipse(g, 8.5, 8.5 + squash * 0.5, 6.5 + squash * 0.8, 6 - squash * 0.6, body);
   // feelers
@@ -57,9 +59,11 @@ function blob(frame: number): Grid {
   return g;
 }
 
-function tank(frame: number): Grid {
+function tank(colour: string, frame: number): Grid {
   const g = blank(21, 20);
-  const body = ramp("#8a5cf0");
+  const body = ramp(colour);
+  // yellow eyes would vanish on a yellow body
+  const glare = colour === YELLOW ? WHITE : "#ffe14d";
   const plate = ramp("#6d6896");
   const lift = frame ? 1 : 0;
   rect(g, 4, 16, 4, 3 - lift, body[0]);
@@ -70,8 +74,8 @@ function tank(frame: number): Grid {
   dots(g, WHITE, [3, 4], [2, 3], [2, 2], [17, 4], [18, 3], [18, 2]);
   rect(g, 10, 3, 1, 4, plate[3]);
   // angry eyes
-  rect(g, 6, 10, 3, 2, "#ffe14d");
-  rect(g, 12, 10, 3, 2, "#ffe14d");
+  rect(g, 6, 10, 3, 2, glare);
+  rect(g, 12, 10, 3, 2, glare);
   dots(g, INK, [6, 9], [7, 9], [8, 10], [14, 9], [13, 9], [12, 10], [8, 11], [12, 11]);
   rect(g, 7, 14, 7, 2, INK);
   dots(g, WHITE, [8, 14], [12, 14], [10, 15]);
@@ -79,10 +83,11 @@ function tank(frame: number): Grid {
   return g;
 }
 
-function bat(frame: number): Grid {
+function bat(colour: string, frame: number): Grid {
   const g = blank(23, 15);
-  const body = ramp("#ff6fc4");
-  const wing = ramp("#b8368f");
+  const body = ramp(colour);
+  const wing = ramp(mix(colour, "#3a0a45", 0.3));
+  const glare = colour === YELLOW ? WHITE : "#ffe14d";
   // wings raised or lowered
   for (let i = 0; i < 8; i++) {
     const top = frame ? 5 + Math.floor(i / 3) : 5 - Math.floor(i / 2);
@@ -92,8 +97,8 @@ function bat(frame: number): Grid {
   }
   ellipse(g, 11.5, 7.5, 4.5, 4.8, body);
   dots(g, body[2], [8, 3], [8, 2], [14, 3], [14, 2]);
-  rect(g, 9, 6, 2, 2, "#ffe14d");
-  rect(g, 12, 6, 2, 2, "#ffe14d");
+  rect(g, 9, 6, 2, 2, glare);
+  rect(g, 12, 6, 2, 2, glare);
   dots(g, INK, [10, 7], [12, 7]);
   dots(g, WHITE, [10, 10], [12, 10]);
   outline(g, INK);
@@ -140,10 +145,13 @@ function boss(colour: string, frame: number): Grid {
 
 const frames = (make: (frame: number) => Grid): Grid[] => [make(0), make(1)];
 
+/** An ordinary monster: its own colour first, then yellow and red for the tougher ones. */
+const tiers = (own: string, make: (colour: string, frame: number) => Grid): Grid[][] => [own, YELLOW, RED].map((colour) => frames((f) => make(colour, f)));
+
 export const ART = {
   astronaut: frames(astronaut),
-  blob: frames(blob),
-  tank: frames(tank),
-  bat: frames(bat),
+  blob: tiers("#63e06a", blob),
+  tank: tiers("#8a5cf0", tank),
+  bat: tiers("#ff6fc4", bat),
   bosses: BOSS_COLOURS.map((colour) => frames((f) => boss(colour, f))),
 };
