@@ -23,8 +23,8 @@ describe("Dutch and Ripley", () => {
   it("are named", () => expect(HERO_NAMES).toEqual({ astro: "DUTCH", nova: "RIPLEY" }));
   it("differ in health and speed only", () => {
     const [dutch, ripley] = [roundFor("astro").player, roundFor("nova").player];
-    expect([dutch.health, dutch.maxHealth, dutch.speed]).toEqual([130, 130, 90]);
-    expect([ripley.health, ripley.maxHealth, ripley.speed]).toEqual([100, 100, 115]);
+    expect([dutch.health, dutch.maxHealth, dutch.speed]).toEqual([130, 130, 110]);
+    expect([ripley.health, ripley.maxHealth, ripley.speed]).toEqual([100, 100, 140]);
     expect({ ...ripley, health: 0, maxHealth: 0, speed: 0 }).toEqual({ ...dutch, health: 0, maxHealth: 0, speed: 0 });
   });
   it("start a round as the chosen figure", () => {

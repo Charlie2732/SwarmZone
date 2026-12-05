@@ -76,8 +76,8 @@ export const ATTACKS = {
 
 /** What sets the figures apart: he stands more, she is faster. */
 export const HERO_STATS = {
-  astro: { health: 130, speed: 90 },
-  nova: { health: 100, speed: 115 },
+  astro: { health: 130, speed: 110 },
+  nova: { health: 100, speed: 140 },
 };
 
 /** The shield card: seconds of protection once a hit is stopped, and seconds until the next. */
