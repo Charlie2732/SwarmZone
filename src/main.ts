@@ -169,7 +169,7 @@ function frame(now: number) {
   // a long gap between frames must not make monsters jump
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, now - last) / 1000);
   last = now;
-  if (game.screen === "play" || game.screen === "over" || game.screen === "won") updateEffects(effects, dt);
+  if (game.screen === "play" || game.screen === "over" || game.screen === "won") updateEffects(effects, dt, game.screen === "play" ? game.round.player : undefined);
   const move = controls.movement();
   handle(advance(game, move, view, dt));
   followScreen();

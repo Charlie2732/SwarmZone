@@ -1,5 +1,6 @@
 import type { GameEvent } from "../game/events";
 import type { Vector } from "../game/state";
+import { BOSS_COLOURS, MONSTER_COLOURS } from "./art";
 
 export type ParticleColour = "cream" | "coral" | "gold";
 
@@ -32,7 +33,41 @@ export interface Beam {
   life: number;
 }
 
+/** A piece of a burst monster. */
+export interface Chunk {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  size: number;
+  life: number;
+  colour: string;
+}
+
+/** What is left on the ground where something died. */
+export interface Splat {
+  x: number;
+  y: number;
+  radius: number;
+  turn: number;
+  life: number;
+  colour: string;
+}
+
+export interface Puff {
+  x: number;
+  y: number;
+  life: number;
+}
+
 export interface Effects {
+  chunks: Chunk[];
+  splats: Splat[];
+  puffs: Puff[];
+  /** Where the runner last raised dust. */
+  stepFrom: Vector | null;
   particles: Particle[];
   rings: Ring[];
   beams: Beam[];
@@ -47,9 +82,13 @@ export interface Effects {
   stageBanner: number;
 }
 
-export const EFFECT = { maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
+export const EFFECT = { chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
 
 export const createEffects = (): Effects => ({
+  chunks: [],
+  splats: [],
+  puffs: [],
+  stepFrom: null,
   particles: [],
   rings: [],
   beams: [],
@@ -71,6 +110,24 @@ function burst(fx: Effects, at: Vector, colour: ParticleColour, count: number, s
   if (fx.particles.length > EFFECT.maxParticles) fx.particles.splice(0, fx.particles.length - EFFECT.maxParticles);
 }
 
+const newest = <T>(list: T[], most: number) => {
+  if (list.length > most) list.splice(0, list.length - most);
+};
+
+function shatter(fx: Effects, at: Vector, colour: string, count: number, size: number, rand: () => number): void {
+  for (let i = 0; i < count; i++) {
+    const angle = ((i + rand()) / count) * Math.PI * 2;
+    const v = 60 + rand() * 110;
+    fx.chunks.push({ x: at.x, y: at.y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, angle, spin: (rand() - 0.5) * 18, size: size * (0.6 + rand() * 0.8), life: EFFECT.chunkTime, colour });
+  }
+  newest(fx.chunks, EFFECT.maxChunks);
+}
+
+function stain(fx: Effects, at: Vector, colour: string, radius: number, rand: () => number): void {
+  fx.splats.push({ x: at.x, y: at.y + radius * 0.5, radius, turn: rand() * 6, life: EFFECT.splatTime, colour });
+  newest(fx.splats, EFFECT.maxSplats);
+}
+
 function shake(fx: Effects, strength: number, time: number): void {
   // a weaker shake never cuts a stronger one short
   if (fx.shakeTime > 0 && fx.shakeStrength > strength) return;
@@ -85,7 +142,16 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         burst(fx, e, "gold", 2, 40, rand);
         break;
       case "kill":
-        if (e.kind !== "boss") burst(fx, e, "cream", 7, 70, rand);
+        if (e.kind !== "boss") {
+          const colour = MONSTER_COLOURS[e.kind][e.tier]!;
+          burst(fx, e, "cream", 4, 70, rand);
+          shatter(fx, e, colour, e.kind === "tank" ? 10 : 7, e.kind === "tank" ? 6 : 5, rand);
+          stain(fx, e, colour, e.kind === "tank" ? 15 : 11, rand);
+        } else {
+          const colour = BOSS_COLOURS[(fx.stage - 1) % BOSS_COLOURS.length]!;
+          shatter(fx, e, colour, 36, 10, rand);
+          stain(fx, e, colour, 42, rand);
+        }
         break;
       case "damaged":
         fx.glow = EFFECT.glowTime;
@@ -135,7 +201,32 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
   }
 }
 
-export function updateEffects(fx: Effects, dt: number): void {
+/** Dust where a runner has been. A jump to a new place raises none. */
+function raiseDust(fx: Effects, runner: Vector): void {
+  const from = fx.stepFrom;
+  const gone = from ? Math.hypot(runner.x - from.x, runner.y - from.y) : Infinity;
+  if (gone < EFFECT.stride) return;
+  if (gone < EFFECT.stride * 4) fx.puffs.push({ x: from!.x, y: from!.y + 18, life: EFFECT.puffTime });
+  fx.stepFrom = { x: runner.x, y: runner.y };
+  newest(fx.puffs, EFFECT.maxPuffs);
+}
+
+export function updateEffects(fx: Effects, dt: number, runner?: Vector): void {
+  for (const c of fx.chunks) {
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    const slow = Math.max(0, 1 - 3.5 * dt);
+    c.vx *= slow;
+    c.vy *= slow;
+    c.angle += c.spin * dt;
+    c.life -= dt;
+  }
+  for (const s of fx.splats) s.life -= dt;
+  for (const p of fx.puffs) p.life -= dt;
+  fx.chunks = fx.chunks.filter((c) => c.life > 0);
+  fx.splats = fx.splats.filter((s) => s.life > 0);
+  fx.puffs = fx.puffs.filter((p) => p.life > 0);
+  if (runner) raiseDust(fx, runner);
   for (const p of fx.particles) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;

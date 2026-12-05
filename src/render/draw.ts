@@ -13,6 +13,7 @@ import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
 import { glow } from "./glow";
+import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats, drawVignette, posture } from "./life";
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
@@ -149,6 +150,7 @@ function crystals(g: G, round: Round, time: number) {
 }
 
 function monsters(g: G, round: Round, sprites: Sprites) {
+  const { player } = round;
   for (const m of round.monsters) {
     const index = (round.stage - 1) % sprites.bosses.length;
     const looks = m.kind === "boss" ? sprites.bosses[index]! : sprites[m.kind][m.tier]!;
@@ -158,9 +160,14 @@ function monsters(g: G, round: Round, sprites: Sprites) {
     const size = m.kind === "boss" ? 3 : 2;
     const w = image.width * size;
     const h = image.height * size;
-    const bob = Math.sin(round.time * 6 + m.maxHealth * 7 + m.x * 0.05) * 1.5;
+    const pose = posture(m, round.time, player.x - m.x);
     if (m.kind === "boss") glow(g, m.x, m.y, 70, BOSS_COLOURS[index]!, 0.45 + 0.1 * Math.sin(round.time * 3));
-    g.drawImage(image, Math.round(m.x - w / 2), Math.round(m.y - h / 2 + bob), w, h);
+    // squashed and leaning around the feet
+    const before = g.getTransform();
+    g.translate(Math.round(m.x), Math.round(m.y + h / 2 - pose.lift));
+    g.transform(pose.wide, 0, -pose.lean * pose.tall, pose.tall, 0, 0);
+    g.drawImage(image, -w / 2, -h, w, h);
+    g.setTransform(before);
     if (m.kind === "boss") {
       box(g, m.x - 36, m.y - 52, 72, 8, C.ink);
       box(g, m.x - 34, m.y - 50, 68, 4, C.deep);
@@ -305,7 +312,9 @@ function astronaut(g: G, scene: Scene, sprites: Sprites) {
   const float = Math.sin(scene.clock * 3) * 1.2;
   glow(g, player.x, player.y, 34, HERO_LIGHT[scene.game.hero], 0.28);
   g.save();
-  g.translate(Math.round(player.x), Math.round(player.y + float));
+  const hop = scene.moving ? Math.abs(Math.sin(scene.clock * 13)) * 3 : 0;
+  g.translate(Math.round(player.x), Math.round(player.y + float - hop));
+  if (scene.moving) g.rotate(player.facing * 0.13);
   g.scale(player.facing, 1);
   if (scene.moving) {
     const flame = 7 + 4 * Math.sin(scene.clock * 45);
@@ -343,6 +352,13 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   if (menu) return;
   g.save();
   g.translate(view.width / 2 - player.x + shake.x, view.height / 2 - player.y + shake.y);
+  const planet = themeFor(round.stage).ground !== null;
+  if (planet) {
+    drawSplats(g, effects);
+    drawShadows(g, round);
+  }
+  drawLights(g, round, effects, HERO_LIGHT[game.hero]);
+  drawPuffs(g, effects, planet);
   crystals(g, round, scene.clock);
   mines(g, round, scene.clock);
   if (round.heart) heart(g, round.heart.x, round.heart.y, 2.5, scene.clock);
@@ -350,6 +366,7 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   drawWarnings(g, round, scene.clock);
   rings(g, effects, player);
   monsters(g, round, sprites);
+  drawChunks(g, effects);
   drawAfflictions(g, round, scene.clock);
   drawBolts(g, round, scene.clock);
   shield(g, round);
@@ -359,6 +376,7 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   shots(g, round);
   orbs(g, round);
   astronaut(g, scene, sprites);
+  drawMuzzle(g, round);
   if (player.slowed > 0) {
     glow(g, player.x, player.y, 30, "#bfeaff", 0.8);
     circle(g, player.x, player.y, 20, "#cfeeff", false);
@@ -811,6 +829,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     }
     return;
   }
+  drawVignette(g, view);
   if (game.screen === "play") damageGlow(g, view, effects.glow);
   if (game.screen === "play") heartPointer(g, scene);
   hud(g, scene);

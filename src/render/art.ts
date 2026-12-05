@@ -164,6 +164,9 @@ function boss(colour: string, frame: number): Grid {
   return g;
 }
 
+/** Body colour of the ordinary monsters, for each of their three tiers. */
+export const MONSTER_COLOURS = { blob: ["#63e06a", YELLOW, RED], tank: ["#8a5cf0", YELLOW, RED], bat: ["#ff6fc4", YELLOW, RED] };
+
 const frames = (make: (frame: number) => Grid): Grid[] => [make(0), make(1)];
 
 /** An ordinary monster: its own colour first, then yellow and red for the tougher ones. */
@@ -174,8 +177,8 @@ export const ART = {
   nova: frames((f) => astronaut(f, true)),
   goldAstronaut: frames((f) => astronaut(f, false, true)),
   tealNova: frames((f) => astronaut(f, true, true)),
-  blob: tiers("#63e06a", blob),
-  tank: tiers("#8a5cf0", tank),
-  bat: tiers("#ff6fc4", bat),
+  blob: tiers(MONSTER_COLOURS.blob[0]!, blob),
+  tank: tiers(MONSTER_COLOURS.tank[0]!, tank),
+  bat: tiers(MONSTER_COLOURS.bat[0]!, bat),
   bosses: BOSS_COLOURS.map((colour) => frames((f) => boss(colour, f))),
 };

@@ -7,7 +7,7 @@ import { BLAST, BOSS, FLASH_TIME, MONSTERS, ORBS, SHOT, STAGES } from "./tuning"
 
 function defeat(round: Round, m: Monster, events: GameEvent[]): void {
   round.kills++;
-  events.push({ type: "kill", kind: m.kind, x: m.x, y: m.y });
+  events.push({ type: "kill", kind: m.kind, tier: m.tier, x: m.x, y: m.y });
   if (m.kind !== "boss") {
     dropCrystal(round, m.x, m.y, m.crystalValue);
     return;

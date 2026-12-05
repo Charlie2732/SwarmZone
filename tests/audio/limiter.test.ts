@@ -7,7 +7,7 @@ describe("sounds", () => {
     const at = { x: 0, y: 0 };
     const names = [
       soundFor({ type: "shot", ...at }), soundFor({ type: "hit", kind: "blob", ...at }),
-      soundFor({ type: "kill", kind: "blob", ...at }), soundFor({ type: "crystal", value: 1 }),
+      soundFor({ type: "kill", kind: "blob", tier: 0, ...at }), soundFor({ type: "crystal", value: 1 }),
       soundFor({ type: "damaged", amount: 1 }), soundFor({ type: "level", level: 2 }),
       soundFor({ type: "upgrade", id: "rate" }), soundFor({ type: "blast", radius: 1, ...at }),
       soundFor({ type: "bossArrived", ...at }), soundFor({ type: "bossDefeated", ...at }),
@@ -20,7 +20,7 @@ describe("sounds", () => {
     expect(new Set(names)).toEqual(new Set(SOUND_NAMES));
   });
   it("leaves a boss kill to the boss sound", () => {
-    expect(soundFor({ type: "kill", kind: "boss", x: 0, y: 0 })).toBeNull();
+    expect(soundFor({ type: "kill", kind: "boss", tier: 0, x: 0, y: 0 })).toBeNull();
   });
 });
 

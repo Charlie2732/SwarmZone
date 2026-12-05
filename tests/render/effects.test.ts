@@ -7,14 +7,14 @@ const at = { x: 0, y: 0 };
 describe("effects", () => {
   it("bursts on a kill, much more for a boss", () => {
     const small = createEffects(), big = createEffects();
-    applyEvents(small, [{ type: "kill", kind: "blob", ...at }], half);
-    applyEvents(big, [{ type: "kill", kind: "boss", ...at }, { type: "bossDefeated", ...at }], half);
+    applyEvents(small, [{ type: "kill", kind: "blob", tier: 0, ...at }], half);
+    applyEvents(big, [{ type: "kill", kind: "boss", tier: 0, ...at }, { type: "bossDefeated", ...at }], half);
     expect(small.particles.length).toBeGreaterThan(0);
     expect(big.particles.length).toBeGreaterThan(small.particles.length * 5);
   });
   it("limits particles to 220", () => {
     const fx = createEffects();
-    for (let i = 0; i < 100; i++) applyEvents(fx, [{ type: "kill", kind: "blob", ...at }], half);
+    for (let i = 0; i < 100; i++) applyEvents(fx, [{ type: "kill", kind: "blob", tier: 0, ...at }], half);
     applyEvents(fx, [{ type: "bossDefeated", ...at }], half);
     expect(fx.particles.length).toBeLessThanOrEqual(220);
   });

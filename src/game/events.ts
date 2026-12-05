@@ -10,7 +10,7 @@ interface Point {
 export type GameEvent =
   | ({ type: "shot" } & Point)
   | ({ type: "hit"; kind: MonsterKind } & Point)
-  | ({ type: "kill"; kind: MonsterKind } & Point)
+  | ({ type: "kill"; kind: MonsterKind; tier: number } & Point)
   | { type: "crystal"; value: number }
   | { type: "damaged"; amount: number }
   | { type: "level"; level: number }
