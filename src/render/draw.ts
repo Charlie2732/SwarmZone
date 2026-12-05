@@ -18,7 +18,7 @@ import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats,
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -29,6 +29,8 @@ export interface Scene {
   stick: Stick | null;
   soundOn: boolean;
   musicOn: boolean;
+  /** Whether the whole screen is used; null or left out where it cannot be. */
+  fullscreen?: boolean | null;
   shake: Vector;
   /** Seconds since the page opened, for movement on screens where the round stands still. */
   clock: number;
@@ -521,6 +523,30 @@ function drawMusicButton(g: G, view: View, musicOn: boolean, label: boolean, onT
   if (label) buttonLabel(g, r, "MUSIK", musicOn);
 }
 
+/** Four corners pointing out, or in when the whole screen is already used. */
+function drawFullscreenButton(g: G, view: View, on: boolean | null | undefined, onTitle: boolean) {
+  if (on === null || on === undefined) return;
+  const r = fullscreenButton(view, onTitle);
+  panel(g, r, on ? C.teal : C.violet, on);
+  g.strokeStyle = on ? C.teal : C.cream;
+  g.lineWidth = 3;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    const cx = r.x + r.w / 2;
+    const cy = r.y + r.h / 2;
+    const corner = on ? 4 : 10;
+    const reach = on ? 6 : -6;
+    g.moveTo(cx + sx * (corner + reach), cy + sy * corner);
+    g.lineTo(cx + sx * corner, cy + sy * corner);
+    g.lineTo(cx + sx * corner, cy + sy * (corner + reach));
+  }
+  g.stroke();
+  g.lineCap = "butt";
+  buttonLabel(g, r, "HELSKÄRM", on);
+}
+
 function drawPauseButton(g: G, view: View) {
   const r = pauseButton(view);
   button(g, r);
@@ -821,6 +847,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     guideEntry(g);
     drawSoundButton(g, view, soundOn, true, true);
     drawMusicButton(g, view, musicOn, true, true);
+    drawFullscreenButton(g, view, scene.fullscreen, true);
     box(g, 0, view.height - 33, view.width, 33, "rgba(13,11,26,.9)");
     studioText(g, "© 2026 DUTCH GAME STUDIOS", view.width / 2, view.height - 24, 2, STUDIO.mist);
     if (game.screenTime < game.titleFade) {
@@ -851,6 +878,7 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     pauseScreen(g, view);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
+    drawFullscreenButton(g, view, scene.fullscreen, false);
   } else if (game.screen === "cleared") {
     cleared(g, game, view);
   } else if (game.screen === "won") {

@@ -23,6 +23,36 @@ export const GUIDE: readonly GuidePage[] = [
     ],
   },
   {
+    title: "SKÄRM OCH LJUD",
+    lines: [
+      "Knapparna uppe på menyn:",
+      "HELSKÄRM: spelet fyller skärmen (F)",
+      "MUSIK: av eller på (N)",
+      "LJUD: av eller på (M)",
+      "",
+      "De finns också när du pausar.",
+      "Esc går ur helskärm på datorn.",
+      "",
+      "iPhone har ingen helskärmsknapp.",
+      "Lägg spelet på hemskärmen i stället!",
+    ],
+  },
+  {
+    title: "SOM APP PÅ MOBILEN",
+    lines: [
+      "Få en egen ikon, utan adressfält.",
+      "",
+      "IPHONE (Safari):",
+      "1. Tryck på Dela-knappen",
+      "2. Lägg till på hemskärmen",
+      "",
+      "ANDROID (Chrome):",
+      "1. Tryck på de tre prickarna",
+      "2. Installera app, eller",
+      "Lägg till på startskärmen",
+    ],
+  },
+  {
     title: "KRISTALLER OCH VAPEN",
     lines: [
       "Döda monster tappar kristaller.",

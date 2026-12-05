@@ -16,6 +16,8 @@ export interface ControlHooks {
 export function createControls(canvas: HTMLCanvasElement, hooks: ControlHooks) {
   const keys = new Set<string>();
   let stick: Stick | null = null;
+  /** The finger that asked for full screen: browsers allow it only when the finger lifts. */
+  let lifting: number | null = null;
 
   const point = (e: PointerEvent): Vector => {
     const view = hooks.view();
@@ -47,6 +49,8 @@ export function createControls(canvas: HTMLCanvasElement, hooks: ControlHooks) {
       } catch {
         // steering works without capture
       }
+    } else if (command === "fullscreen" && e.pointerType !== "mouse") {
+      lifting = e.pointerId;
     } else if (command) {
       hooks.command(command);
     }
@@ -60,6 +64,10 @@ export function createControls(canvas: HTMLCanvasElement, hooks: ControlHooks) {
     canvas.addEventListener(type, (e) => {
       // on touch screens the browser only unlocks sound when the finger lifts
       hooks.gesture();
+      if (lifting === e.pointerId) {
+        lifting = null;
+        if (type === "pointerup") hooks.command("fullscreen");
+      }
       if (stick?.pointerId === e.pointerId) stick = null;
     });
   }

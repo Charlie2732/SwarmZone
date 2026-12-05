@@ -9,8 +9,8 @@ const wait = (g: ReturnType<typeof createGame>, s: number) => advance(g, STILL, 
 const middle = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
 describe("guide text", () => {
-  it("has five pages that fit a narrow phone and a low screen", () => {
-    expect(GUIDE).toHaveLength(5);
+  it("has seven pages that fit a narrow phone and a low screen", () => {
+    expect(GUIDE).toHaveLength(7);
     for (const page of GUIDE) {
       expect(page.lines.length).toBeLessThanOrEqual(10);
       for (const line of page.lines) expect(line.length).toBeLessThanOrEqual(40);

@@ -14,10 +14,15 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
+import { fullscreen } from "./ui/fullscreen";
 import { testLevel, testNew, testPowers, testStage } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
+
+// asked once: going full screen later must not count as being installed
+const installed = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+const screenSize = fullscreen(document, installed);
 
 function browserStore(): Store | null {
   try {
@@ -109,6 +114,8 @@ function run(command: Command) {
     save.soundOn = !save.soundOn;
     sounds.setOn(save.soundOn);
     writeSave(store, save);
+  } else if (command === "fullscreen") {
+    screenSize.toggle();
   } else if (command === "music") {
     save.musicOn = !save.musicOn;
     writeSave(store, save);
@@ -179,7 +186,7 @@ function frame(now: number) {
   music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive, game.round.stage) : null);
   draw(
     g,
-    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, shake: shakeOffset(effects, Math.random), clock: now / 1000, moving: game.screen === "play" && Math.hypot(move.x, move.y) > 0 },
+    { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, fullscreen: screenSize.state(), shake: shakeOffset(effects, Math.random), clock: now / 1000, moving: game.screen === "play" && Math.hypot(move.x, move.y) > 0 },
     sprites,
   );
   requestAnimationFrame(frame);

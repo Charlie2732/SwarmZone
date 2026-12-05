@@ -29,6 +29,10 @@ export const soundButton = (view: View, onTitle = false): Rect =>
 export const musicButton = (view: View, onTitle = false): Rect =>
   ({ x: view.width - (onTitle ? 2 * BUTTON + 20 : 3 * BUTTON + 24), y: onTitle ? 10 : BUTTON_TOP, w: BUTTON, h: BUTTON });
 
+/** On the title beside the music button; on pause where the pause button sits during play. */
+export const fullscreenButton = (view: View, onTitle = false): Rect =>
+  onTitle ? { x: view.width - 3 * BUTTON - 32, y: 10, w: BUTTON, h: BUTTON } : pauseButton(view);
+
 export function cardRects(view: View, count: number): Rect[] {
   const wide = view.width > view.height;
   const gap = 12;
@@ -77,6 +81,7 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
   const sound = screen === "title" || screen === "play" || screen === "pause";
   if (sound && contains(soundButton(view, screen === "title"), p)) return "mute";
   if (sound && contains(musicButton(view, screen === "title"), p)) return "music";
+  if ((screen === "title" || screen === "pause") && contains(fullscreenButton(view, screen === "title"), p)) return "fullscreen";
   switch (screen) {
     case "splash":
       return null;
