@@ -17,7 +17,7 @@ export const SWARM = {
   batFrom: 30,
   tankFrom: 75,
   tankShare: 0.14,
-  healthGrowthTime: 110,
+  healthGrowthTime: 150,
   speedGrowthTime: 360,
   contactFactor: 3,
   spawnMargin: 30,
@@ -29,11 +29,11 @@ export const TIERS_FROM = [90, 180];
 /** The crowd grows with the stage. The delay between arrivals is multiplied by a factor that falls
  * evenly from the first stage to the last. */
 export const CROWD = {
-  delayFirstStage: 1.8,
-  delayLastStage: 0.8,
-  roomFirstStage: 45,
-  roomPerStage: 14,
-  mostRoom: 170,
+  delayFirstStage: 2.1,
+  delayLastStage: 0.93,
+  roomFirstStage: 38,
+  roomPerStage: 12,
+  mostRoom: 146,
   batShareFirstStage: 0.2,
   batSharePerStage: 0.05,
   mostBats: 0.45,

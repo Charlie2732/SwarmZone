@@ -54,10 +54,10 @@ describe("difficulty", () => {
     const counts = STAGE_NUMBERS.map((stage) => arrivals(stage, 300, 360));
     counts.slice(1).forEach((count, i) => expect(count).toBeGreaterThan(counts[i]!));
   });
-  it("allows more at once in every stage, from 45 up to 170", () => {
+  it("allows more at once in every stage, from 38 up to 146", () => {
     const limits = STAGE_NUMBERS.map(room);
-    expect(limits[0]).toBe(45);
-    expect(limits[9]).toBe(170);
+    expect(limits[0]).toBe(38);
+    expect(limits[9]).toBe(146);
     limits.slice(1).forEach((limit, i) => expect(limit).toBeGreaterThan(limits[i]!));
   });
   it("has few bats at first", () => {
@@ -83,11 +83,11 @@ describe("difficulty", () => {
   });
   it("keeps bosses out of the count", () => {
     const r = quietRound();
-    for (let i = 0; i < 44; i++) addMonster(r, "blob", 500 + i, 500);
+    for (let i = 0; i < 37; i++) addMonster(r, "blob", 500 + i, 500);
     addMonster(r, "boss", 900, 900);
     r.nextBossAt = Infinity;
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);
-    expect(r.monsters).toHaveLength(46);
+    expect(r.monsters).toHaveLength(39);
   });
 });

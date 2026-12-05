@@ -33,11 +33,11 @@ describe("spawning", () => {
     r.nextBossAt = 1e9;
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);
-    expect(r.spawnTimer).toBeCloseTo(1.15 * 1.8, 2);
+    expect(r.spawnTimer).toBeCloseTo(1.15 * 2.1, 2);
     r.time = 1000;
     r.spawnTimer = 0;
     updateSpawning(r, VIEW, DT, []);
-    expect(r.spawnTimer).toBeCloseTo(0.18 * 1.8);
+    expect(r.spawnTimer).toBeCloseTo(0.18 * 2.1);
   });
   it("stops at 170 ordinary monsters in the last stage", () => {
     const r = quietRound();
@@ -52,7 +52,7 @@ describe("spawning", () => {
 describe("monster strength", () => {
   it("grows in health with time", () => {
     expect(createMonster("blob", 0, 0, 0).health).toBeCloseTo(1.6);
-    expect(createMonster("blob", 0, 0, 110).health).toBeCloseTo(3.2);
+    expect(createMonster("blob", 0, 0, 150).health).toBeCloseTo(3.2);
   });
   it("grows in speed for six minutes only", () => {
     expect(createMonster("bat", 0, 0, 360).speed).toBeCloseTo(124);
