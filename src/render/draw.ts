@@ -20,7 +20,7 @@ import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats,
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { awardsButton, unlockButtons, cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { continueButtons, awardsButton, unlockButtons, cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -780,6 +780,16 @@ function title(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   horizon(g, view, time);
   neon(g, "SWARMZONE", x, y - 80, 40, C.gold, "#ff2f9a");
   heroCards(g, game, view, sprites, time);
+  const saved = game.checkpoint;
+  if (saved) {
+    const { resume, fresh } = continueButtons(view);
+    panel(g, resume, C.teal, true);
+    text(g, `FORTSÄTT · BANA ${saved.stage}`, resume.x + resume.w / 2, resume.y + 19, 15, C.cream);
+    text(g, `${HERO_NAMES[saved.hero]} · nivå ${saved.level}`, resume.x + resume.w / 2, resume.y + 33, 11, C.gold);
+    panel(g, fresh, C.pink, false);
+    text(g, "NY RUNDA", fresh.x + fresh.w / 2, fresh.y + 25, 14, C.cream);
+    return;
+  }
   g.globalAlpha = 0.8 + 0.2 * Math.sin(time * 3);
   neon(g, "TRYCK FÖR ATT STARTA", x, y + 99, 18, C.cream, "#14b8c8");
   g.globalAlpha = 1;

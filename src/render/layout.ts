@@ -57,6 +57,12 @@ export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: vi
 /** Opens the guide, top left on the title. */
 export const guideButton: Rect = { x: 10, y: 10, w: 84, h: 36 };
 
+/** On the title when a round has been saved. */
+export function continueButtons(view: View): { resume: Rect; fresh: Rect } {
+  const y = view.height / 2 + 86;
+  return { resume: { x: view.width / 2 - 170, y, w: 218, h: 40 }, fresh: { x: view.width / 2 + 56, y, w: 114, h: 40 } };
+}
+
 /** Along the bottom of the screen that shows the unlocked figure. */
 export function unlockButtons(view: View): { play: Rect; menu: Rect } {
   const [play, menu] = [-165, 5].map((dx) => ({ x: view.width / 2 + dx, y: view.height - 52, w: 160, h: 40 }));
@@ -111,7 +117,12 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
       if (contains(guideButton, p)) return "guide";
       if (contains(awardsButton, p)) return "awards";
       const hero = heroRects(view).findIndex((r) => contains(r, p));
-      return hero < 0 ? "start" : { hero };
+      if (hero >= 0) return { hero };
+      // with a saved round only its two buttons start anything
+      if (!cards) return "start";
+      const { resume, fresh } = continueButtons(view);
+      if (contains(resume, p)) return "start";
+      return contains(fresh, p) ? "new" : null;
     }
     case "over":
     case "won":

@@ -1,3 +1,4 @@
+import { parseCheckpoint, type Checkpoint } from "../game/checkpoint";
 import { AWARD_IDS, noProgress, type Progress } from "../game/awards";
 import { HEROES, type Hero } from "../game/heroes";
 import { noExperience, type Experience } from "../game/mastery";
@@ -12,11 +13,13 @@ export interface SaveData {
   hero: Hero;
   xp: Experience;
   progress: Progress;
+  /** A round that can be continued. */
+  checkpoint: Checkpoint | null;
 }
 
 export type Store = Pick<Storage, "getItem" | "setItem">;
 
-const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro", xp: noExperience(), progress: noProgress() });
+const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro", xp: noExperience(), progress: noProgress(), checkpoint: null });
 
 /** Saved text is untrusted: every field is checked and falls back to its default. */
 export function parseSave(text: string | null): SaveData {
@@ -42,6 +45,8 @@ export function parseSave(text: string | null): SaveData {
   }
   save.progress = parseProgress(record.progress);
   if (save.hero === "vex" && !save.progress.vex) save.hero = "astro";
+  save.checkpoint = parseCheckpoint(record.checkpoint);
+  if (save.checkpoint?.hero === "vex" && !save.progress.vex) save.checkpoint = null;
   return save;
 }
 

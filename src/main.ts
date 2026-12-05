@@ -6,7 +6,7 @@ import { createSounds } from "./audio/sounds";
 import type { GameEvent } from "./game/events";
 import { noExperience, xpToReach } from "./game/mastery";
 import { createMonster } from "./game/monsters";
-import { advance, choose, chooseHero, createGame, openAwards, openGuide, pause, pickPower, resume, showSplash, start, swap, toTitle, turnHero, turnPage } from "./game/screens";
+import { advance, choose, chooseHero, createGame, openAwards, openGuide, pause, pickPower, resume, showSplash, snapshot, start, startNew, swap, toTitle, turnHero, turnPage } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -48,6 +48,7 @@ const game = createGame(
   // the weapons are tried from the first level, without the free card of a higher one
   startLevel === null ? (tryingWeapons ? noExperience() : save.xp) : { astro: xpToReach(startLevel), nova: xpToReach(startLevel), vex: xpToReach(startLevel) },
   tryingVex ? { ...save.progress, vex: true } : save.progress,
+  testing ? null : save.checkpoint,
 );
 showSplash(game);
 const sounds = createSounds(save.soundOn);
@@ -72,13 +73,23 @@ function handle(events: GameEvent[]) {
     const name = event.type === "unlocked" ? null : soundFor(event);
     if (name) sounds.play(name);
   }
-  // awards and the unlock are kept at once, so that closing the page loses nothing
-  if (events.some((e) => e.type === "gameOver" || e.type === "victory" || e.type === "award" || e.type === "unlocked")) {
-    save.bestTime = game.bestTime;
-    save.xp = game.xp;
-    save.progress = game.progress;
-    writeSave(store, save);
-  }
+  // what matters is kept at once, so that closing the page neither loses nor wins anything
+  if (events.some((e) => ["gameOver", "victory", "stage", "award", "unlocked", "upgrade", "level"].includes(e.type))) keep();
+  else if (events.some((e) => e.type === "damaged") && sinceKept > 0.2) keep();
+}
+
+/** Seconds of play since the round was last written down. */
+let sinceKept = 0;
+
+/** Writes down how far the player has come. */
+function keep() {
+  sinceKept = 0;
+  snapshot(game);
+  save.bestTime = game.bestTime;
+  save.xp = game.xp;
+  save.progress = game.progress;
+  save.checkpoint = game.checkpoint;
+  writeSave(store, save);
 }
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
@@ -139,12 +150,11 @@ function run(command: Command) {
   } else if (command === "music") {
     save.musicOn = !save.musicOn;
     writeSave(store, save);
-  } else if (command === "start") {
-    start(game, newSeed());
-    if (game.hero !== save.hero) {
-      save.hero = game.hero;
-      writeSave(store, save);
-    }
+  } else if (command === "start" || command === "new") {
+    (command === "new" ? startNew : start)(game, newSeed());
+    save.hero = game.hero;
+    // a new round forgets the saved one, and a stage left behind keeps the chosen power
+    keep();
   } else if (command === "title") {
     toTitle(game);
   } else if (command === "guide") {
@@ -178,6 +188,7 @@ const controls = createControls(canvas, {
   screen: () => game.screen,
   view: () => view,
   cardCount: () => {
+    if (game.screen === "title") return game.checkpoint ? 1 : 0;
     if (game.screen === "play" || game.screen === "cleared") return game.round.powers.length;
     return game.round.offered.length;
   },
@@ -190,6 +201,7 @@ function followScreen() {
   if (game.screen === shown) return;
   if (tryingWeapons && game.screen === "pick") putNewOnCards();
   shown = game.screen;
+  if (shown === "pick" || shown === "pause" || shown === "cleared") keep();
   if (shown === "unlock") sounds.play("unlocked");
   controls.release();
 }
@@ -198,9 +210,13 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) return;
   pause(game);
   followScreen();
+  keep();
   controls.release();
   sounds.suspend();
 });
+
+// the last chance before the page is gone
+addEventListener("pagehide", keep);
 
 let last: number | null = null;
 function frame(now: number) {
@@ -210,6 +226,7 @@ function frame(now: number) {
   if (game.screen === "play" || game.screen === "over" || game.screen === "won") updateEffects(effects, dt, game.screen === "play" ? game.round.player : undefined);
   const move = controls.movement();
   handle(advance(game, move, view, dt));
+  if (game.screen === "play" && (sinceKept += dt) >= 1) keep();
   followScreen();
   const bossAlive = game.round.monsters.some((m) => m.kind === "boss");
   music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive, game.round.stage) : null);

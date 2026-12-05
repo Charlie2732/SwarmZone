@@ -1,4 +1,5 @@
 import { WEAPON_IDS } from "./arms";
+import { restore, takeCheckpoint, type Checkpoint } from "./checkpoint";
 import { checkAwards, noProgress, noteCleared, type Progress } from "./awards";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
@@ -31,9 +32,12 @@ export interface Game {
   progress: Progress;
   /** The third figure was unlocked in this round. */
   unlockedNow: boolean;
+  /** The round that can be taken up again, kept since its latest cleared stage. */
+  checkpoint: Checkpoint | null;
 }
 
-export const createGame = (bestTime: number, hero: Hero = "astro", xp: Experience = noExperience(), progress: Progress = noProgress()): Game => ({
+export const createGame = (bestTime: number, hero: Hero = "astro", xp: Experience = noExperience(), progress: Progress = noProgress(), checkpoint: Checkpoint | null = null): Game => ({
+  checkpoint: checkpoint?.hero === "vex" && !progress.vex ? null : checkpoint,
   hero: hero === "vex" && !progress.vex ? "astro" : hero,
   progress: { ...progress, awards: [...progress.awards], cleared3: [...progress.cleared3] },
   unlockedNow: false,
@@ -101,6 +105,7 @@ function revealFirst(game: Game): boolean {
 
 function newRound(game: Game, seed: number): void {
   game.unlockedNow = false;
+  game.checkpoint = null;
   // every weapon can turn up from the crystals
   game.round = createRound(seed, "shot", WEAPON_IDS, game.hero);
   const level = levelOf(game.xp[game.hero]);
@@ -113,18 +118,28 @@ function newRound(game: Game, seed: number): void {
   }
 }
 
+/** Gives the figure and the awards what the round has earned since the last time. */
+function bank(game: Game): void {
+  const { round, progress } = game;
+  const earned = xpFor(round) - xpFor({ ...round, kills: round.bankedKills, bossKills: round.bankedBossKills });
+  if (round.hero) game.xp[round.hero] += earned;
+  progress.kills += round.kills - round.bankedKills;
+  progress.bombKills += round.bombKills - round.bankedBombKills;
+  round.bankedKills = round.kills;
+  round.bankedBossKills = round.bossKills;
+  round.bankedBombKills = round.bombKills;
+}
+
 /** The round is over: keeps the best time and gives the figure its experience. */
 function finish(game: Game, screen: "over" | "won", events: GameEvent[]): void {
   const { round, progress } = game;
   const { hero } = round;
   game.bestTime = Math.max(game.bestTime, game.round.time);
   game.gained = xpFor(game.round);
-  if (hero) {
-    game.levelBefore = levelOf(game.xp[hero]);
-    game.xp[hero] += game.gained;
-  }
-  progress.kills += round.kills;
-  progress.bombKills += round.bombKills;
+  // the level held when the round began, before any of its stages gave experience
+  if (hero) game.levelBefore = levelOf(game.xp[hero] - xpFor({ ...round, kills: round.bankedKills, bossKills: round.bankedBossKills }));
+  bank(game);
+  game.checkpoint = null;
   checkAwards(progress, round, progress.kills, progress.bombKills, game.xp, events);
   show(game, screen);
 }
@@ -139,8 +154,33 @@ export function start(game: Game, seed: number): void {
     return;
   }
   // levels earned from the cleared field follow on the first step
-  if (game.screen === "cleared") show(game, "play");
-  else if (game.screen === "title" || game.screen === "over" || game.screen === "won") newRound(game, seed);
+  if (game.screen === "cleared") {
+    // with the power chosen on the way
+    game.checkpoint = takeCheckpoint(game.round);
+    show(game, "play");
+  } else if (game.screen === "title" && game.checkpoint) {
+    game.hero = game.checkpoint.hero;
+    game.round = restore(game.checkpoint);
+    game.unlockedNow = false;
+    // a moment to get ready, or the cards that were waiting
+    show(game, game.round.offered.length ? "pick" : "pause");
+  } else if (game.screen === "title" || game.screen === "over" || game.screen === "won") newRound(game, seed);
+}
+
+/** A new round from the title, leaving the saved one behind. */
+export function startNew(game: Game, seed: number): void {
+  if (game.screen !== "title" || game.screenTime < game.titleFade) return;
+  if (game.checkpoint) {
+    // what the round left behind had earned is not lost
+    game.round = restore(game.checkpoint);
+    bank(game);
+  }
+  newRound(game, seed);
+}
+
+/** Writes down the round as it stands, if one is going on. */
+export function snapshot(game: Game): void {
+  if (["play", "pick", "pause", "cleared"].includes(game.screen)) game.checkpoint = takeCheckpoint(game.round);
 }
 
 /** Switches boss weapon during play. */
@@ -204,7 +244,7 @@ function clearField(round: Round): void {
 /** Awards earned while the round goes on. */
 function award(game: Game, events: GameEvent[]): void {
   const { round, progress } = game;
-  checkAwards(progress, round, progress.kills + round.kills, progress.bombKills + round.bombKills, game.xp, events);
+  checkAwards(progress, round, progress.kills + round.kills - round.bankedKills, progress.bombKills + round.bombKills - round.bankedBombKills, game.xp, events);
 }
 
 function cleared(game: Game, stage: number, events: GameEvent[]): void {
@@ -222,6 +262,8 @@ function reward(game: Game, events: GameEvent[]): void {
     cleared(game, game.round.stage - 1, events);
     award(game, events);
     clearField(game.round);
+    bank(game);
+    game.checkpoint = takeCheckpoint(game.round);
     show(game, "cleared");
     return;
   }

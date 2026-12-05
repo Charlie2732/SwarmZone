@@ -14,10 +14,10 @@ export const AWARDS: Record<AwardId, { name: string; text: string }> = {
   slayer: { name: "SLAKTAREN", text: `Döda ${GOAL.kills} monster sammanlagt` },
   half: { name: "HALVVÄGS", text: `Klara bana ${GOAL.half}` },
   ice: { name: "ISBRYTAREN", text: "Ta en kraft från en boss" },
-  bomber: { name: "BOMBEXPERTEN", text: `Spräng ${GOAL.bombKills} monster med bomber` },
+  bomber: { name: "BOMBEXPERTEN", text: `Spräng ${GOAL.bombKills} med bomber` },
   veteran: { name: "VETERANEN", text: `Nå nivå ${GOAL.level} med en figur` },
   duo: { name: "DUON", text: `Klara bana ${GOAL.duo} med Dutch och Ripley` },
-  survivor: { name: "ÖVERLEVAREN", text: `Överlev ${GOAL.seconds / 60} minuter i en runda` },
+  survivor: { name: "ÖVERLEVAREN", text: `Överlev ${GOAL.seconds / 60} minuter` },
 };
 
 export interface Progress {

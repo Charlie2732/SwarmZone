@@ -1,5 +1,7 @@
 /** What the guide says. Lines are short enough for a narrow phone. */
-import { ARMS, WEAPON_IDS } from "./arms";
+import { ARMS, MAX_WEAPON_STEP, MAX_WEAPONS, WEAPON_IDS } from "./arms";
+import { AWARD_IDS, AWARDS } from "./awards";
+import { UPGRADES } from "./upgrades";
 import { BOSS, CRYSTALS, MASTERY, STAGES, VEX } from "./tuning";
 
 export interface GuidePage {
@@ -73,6 +75,36 @@ export const GUIDE: readonly GuidePage[] = [
     lines: WEAPON_IDS.map((id) => `${ARMS[id].name}: ${ARMS[id].text}`),
   },
   {
+    title: "MER OM VAPNEN",
+    lines: [
+      "Du börjar med vanliga skott.",
+      "Nya vapen kommer på korten.",
+      `Du kan ha högst ${MAX_WEAPONS} vapen.`,
+      "Väljer du samma vapen igen blir",
+      `det bättre, upp till steg ${MAX_WEAPON_STEP}.`,
+      "",
+      "Eldkastaren sprutar dit du går och",
+      "trycker tillbaka monstren.",
+      "Drönaren stannar hos dig och skjuter",
+      "på det som är närmast.",
+    ],
+  },
+  { title: "UPPGRADERINGAR", lines: UPGRADES.map((u) => `${u.name}: ${u.text}`) },
+  {
+    title: "MONSTREN",
+    lines: [
+      "Slem: går rakt mot dig.",
+      "Fladdermöss: snabba men svaga.",
+      "Bjässar: långsamma och tåliga.",
+      "",
+      "Gula och röda monster är tuffare.",
+      "Ju längre du överlever,",
+      "desto starkare blir de.",
+      "",
+      "Bossen kommer sist på varje bana.",
+    ],
+  },
+  {
     title: "BANOR OCH BOSSAR",
     lines: [
       `Spelet har ${STAGES.count} banor.`,
@@ -85,6 +117,19 @@ export const GUIDE: readonly GuidePage[] = [
       "och läker halva livet.",
       "En pil visar vägen till det.",
       "En bomb spränger alla nära dig!",
+    ],
+  },
+  {
+    title: "SPARNING",
+    lines: [
+      "Spelet sparar hela tiden.",
+      "Nästa gång: tryck FORTSÄTT på menyn.",
+      "Allt är då precis som du lämnade det.",
+      "Dör du försvinner den sparade rundan.",
+      "NY RUNDA tar också bort den.",
+      "",
+      "Privat fönster glömmer allt.",
+      "Öppna länken i Chrome eller Safari.",
     ],
   },
   {
@@ -117,6 +162,19 @@ export const GUIDE: readonly GuidePage[] = [
       "Ripley rusar med blixtar",
     ],
   },
+  {
+    title: "NÄR DU VINNER",
+    lines: [
+      `Klara alla ${STAGES.count} banor så har du vunnit.`,
+      "",
+      "Första gången låser du upp VEX,",
+      "den tredje figuren.",
+      "",
+      "Erfarenheten får figuren",
+      "efter varje klarad bana.",
+    ],
+  },
+  { title: "UTMÄRKELSERNA", lines: AWARD_IDS.map((id) => `${AWARDS[id].name}: ${AWARDS[id].text}`) },
   {
     title: "VEX OCH UTMÄRKELSER",
     lines: [

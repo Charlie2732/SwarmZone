@@ -159,6 +159,10 @@ export interface Round {
   bossKills: number;
   /** Monsters blown up by the bombs of the stages. */
   bombKills: number;
+  /** How many of the counts above have already been given to the figure and the awards. */
+  bankedKills: number;
+  bankedBossKills: number;
+  bankedBombKills: number;
   /** The figure's own level, and its strength: seconds left of it, until it can work again, until the next shock. */
   mastery: number;
   superTime: number;
@@ -221,6 +225,9 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     kills: 0,
     bossKills: 0,
     bombKills: 0,
+    bankedKills: 0,
+    bankedBossKills: 0,
+    bankedBombKills: 0,
     mastery: 1,
     superTime: 0,
     superWait: 0,
