@@ -1,4 +1,4 @@
-# Swarm Zone
+# SwarmZone
 
 Play it in the browser: https://charlie2732.github.io/SwarmZone/
 

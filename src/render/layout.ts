@@ -22,9 +22,12 @@ const BUTTON_TOP = 54;
 
 export const pauseButton = (view: View): Rect => ({ x: view.width - BUTTON - 8, y: BUTTON_TOP, w: BUTTON, h: BUTTON });
 
-export const soundButton = (view: View): Rect => ({ x: view.width - 2 * BUTTON - 16, y: BUTTON_TOP, w: BUTTON, h: BUTTON });
+/** The title screen has no top bar and no pause button, so there they move up into the corner. */
+export const soundButton = (view: View, onTitle = false): Rect =>
+  ({ x: view.width - (onTitle ? BUTTON + 10 : 2 * BUTTON + 16), y: onTitle ? 10 : BUTTON_TOP, w: BUTTON, h: BUTTON });
 
-export const musicButton = (view: View): Rect => ({ x: view.width - 3 * BUTTON - 24, y: BUTTON_TOP, w: BUTTON, h: BUTTON });
+export const musicButton = (view: View, onTitle = false): Rect =>
+  ({ x: view.width - (onTitle ? 2 * BUTTON + 20 : 3 * BUTTON + 24), y: onTitle ? 10 : BUTTON_TOP, w: BUTTON, h: BUTTON });
 
 export function cardRects(view: View, count: number): Rect[] {
   const wide = view.width > view.height;
@@ -63,8 +66,8 @@ export const contains = (r: Rect, p: Vector): boolean => p.x >= r.x && p.x <= r.
 /** What a tap or click means. "steer" starts the thumb control. */
 export function commandForTap(screen: Screen, p: Vector, view: View, cards: number): Command | "steer" | null {
   const sound = screen === "title" || screen === "play" || screen === "pause";
-  if (sound && contains(soundButton(view), p)) return "mute";
-  if (sound && contains(musicButton(view), p)) return "music";
+  if (sound && contains(soundButton(view, screen === "title"), p)) return "mute";
+  if (sound && contains(musicButton(view, screen === "title"), p)) return "music";
   switch (screen) {
     case "splash":
       return null;

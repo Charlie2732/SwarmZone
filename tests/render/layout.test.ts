@@ -45,12 +45,12 @@ describe("taps", () => {
     expect(commandForTap("pause", { x: 100, y: 400 }, tall, 0)).toBe("resume");
     expect(commandForTap("over", { x: 100, y: 400 }, tall, 0)).toBe("start");
     for (const screen of ["title", "pause"] as const) {
-      expect(commandForTap(screen, middle(soundButton(tall)), tall, 0)).toBe("mute");
+      expect(commandForTap(screen, middle(soundButton(tall, screen === "title")), tall, 0)).toBe("mute");
     }
   });
   it("has a music button of its own", () => {
     for (const screen of ["title", "play", "pause"] as const) {
-      expect(commandForTap(screen, middle(musicButton(tall)), tall, 0)).toBe("music");
+      expect(commandForTap(screen, middle(musicButton(tall, screen === "title")), tall, 0)).toBe("music");
     }
     expect(contains(soundButton(tall), middle(musicButton(tall)))).toBe(false);
   });

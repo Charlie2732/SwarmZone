@@ -442,8 +442,8 @@ function button(g: G, r: Rect) {
   panel(g, r, C.violet, false);
 }
 
-function drawSoundButton(g: G, view: View, soundOn: boolean, label: boolean) {
-  const r = soundButton(view);
+function drawSoundButton(g: G, view: View, soundOn: boolean, label: boolean, onTitle = false) {
+  const r = soundButton(view, onTitle);
   button(g, r);
   const colour = soundOn ? C.cream : C.stone;
   box(g, r.x + 8, r.y + 14, 5, 8, colour);
@@ -476,8 +476,8 @@ function buttonLabel(g: G, r: Rect, name: string, on: boolean) {
   text(g, on ? "PÅ" : "AV", r.x + r.w / 2, r.y + r.h + 25, 10, C.stone);
 }
 
-function drawMusicButton(g: G, view: View, musicOn: boolean, label: boolean) {
-  const r = musicButton(view);
+function drawMusicButton(g: G, view: View, musicOn: boolean, label: boolean, onTitle = false) {
+  const r = musicButton(view, onTitle);
   button(g, r);
   const colour = musicOn ? C.cream : C.stone;
   // two joined notes
@@ -609,7 +609,7 @@ function title(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   const y = view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,8,32,.45)");
   horizon(g, view, time);
-  neon(g, "SWARM ZONE", x, y - 80, 40, C.gold, "#ff2f9a");
+  neon(g, "SWARMZONE", x, y - 80, 40, C.gold, "#ff2f9a");
   heroCards(g, game, view, sprites, time);
   g.globalAlpha = 0.8 + 0.2 * Math.sin(time * 3);
   neon(g, "TRYCK FÖR ATT STARTA", x, y + 91, 18, C.cream, "#14b8c8");
@@ -715,8 +715,8 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   world(g, scene, sprites);
   if (game.screen === "title") {
     title(g, game, view, sprites, scene.clock);
-    drawSoundButton(g, view, soundOn, true);
-    drawMusicButton(g, view, musicOn, true);
+    drawSoundButton(g, view, soundOn, true, true);
+    drawMusicButton(g, view, musicOn, true, true);
     box(g, 0, view.height - 33, view.width, 33, "rgba(13,11,26,.9)");
     studioText(g, "© 2026 DUTCH GAME STUDIOS", view.width / 2, view.height - 24, 2, STUDIO.mist);
     if (game.screenTime < game.titleFade) {
