@@ -21,6 +21,8 @@ export type GameEvent =
   | { type: "lightning"; points: Point[] }
   | ({ type: "saw" } & Point)
   | ({ type: "mine" } & Point)
+  | { type: "bombPlaced" }
+  | { type: "detonated" }
   | ({ type: "blast"; radius: number; slam?: true } & Point)
   | ({ type: "bossArrived" } & Point)
   | ({ type: "bossDefeated" } & Point)

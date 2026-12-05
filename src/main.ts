@@ -14,7 +14,7 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
-import { testLevel, testPowers, testStage } from "./storage/testmode";
+import { testLevel, testNew, testPowers, testStage } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -30,7 +30,8 @@ function browserStore(): Store | null {
 const startStage = testStage(location.search, import.meta.env.DEV);
 const startPowers = testPowers(location.search, import.meta.env.DEV);
 const startLevel = testLevel(location.search, import.meta.env.DEV);
-const testing = startStage !== null || startPowers !== null || startLevel !== null;
+const tryingNew = testNew(location.search, import.meta.env.DEV);
+const testing = startStage !== null || startPowers !== null || startLevel !== null || tryingNew;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
@@ -73,6 +74,7 @@ function newRoundStarted() {
     game.round.heartAt = 5;
   }
   if (startPowers) tryPowers(startPowers);
+  if (tryingNew) game.round.bombAt = 4;
   announceStage();
 }
 

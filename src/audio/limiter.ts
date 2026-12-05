@@ -19,6 +19,8 @@ export const SOUND_RULES = {
   lightning: { gap: 0.15, voices: 2, length: 0.2 },
   saw: { gap: 0.2, voices: 2, length: 0.35 },
   mine: { gap: 0.2, voices: 1, length: 0.1 },
+  bombPlaced: { gap: 1, voices: 1, length: 0.3 },
+  detonated: { gap: 0.5, voices: 1, length: 0.5 },
   victory: { gap: 1, voices: 1, length: 1.8 },
   windup: { gap: 0.4, voices: 1, length: 0.5 },
   volley: { gap: 0.2, voices: 2, length: 0.3 },

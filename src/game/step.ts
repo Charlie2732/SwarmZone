@@ -1,6 +1,7 @@
 import { moveHazards, updateWeapons } from "./arsenal";
 import { updateBosses } from "./bossAttacks";
 import { collectCrystals } from "./crystals";
+import { updateStageBomb } from "./stageBomb";
 import { updateHeart } from "./heart";
 import { updateShield } from "./heroes";
 import { pace, updateSuper } from "./mastery";
@@ -29,6 +30,7 @@ export function step(round: Round, move: Vector, view: View, dt: number): GameEv
   round.shots = round.shots.filter((s) => s.timeLeft > 0);
   collectCrystals(round, dt, events);
   updateHeart(round, events);
+  updateStageBomb(round, events);
   updateShield(round, dt);
   updateSuper(round, dt, events);
   return events;

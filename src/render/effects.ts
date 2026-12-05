@@ -63,6 +63,8 @@ export interface Puff {
 }
 
 export interface Effects {
+  /** Seconds left of the flash and the word after the bomb of a stage. */
+  boomTime: number;
   chunks: Chunk[];
   splats: Splat[];
   puffs: Puff[];
@@ -82,9 +84,10 @@ export interface Effects {
   stageBanner: number;
 }
 
-export const EFFECT = { chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
+export const EFFECT = { boomTime: 0.9, chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
 
 export const createEffects = (): Effects => ({
+  boomTime: 0,
   chunks: [],
   splats: [],
   puffs: [],
@@ -185,6 +188,10 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         fx.beams.push({ points, width: 3, colour: "blue", life: EFFECT.beamTime });
         break;
       }
+      case "detonated":
+        fx.boomTime = EFFECT.boomTime;
+        shake(fx, 10, 0.6);
+        break;
       case "stage":
         fx.stage = e.stage;
         fx.stageBanner = EFFECT.bannerTime;
@@ -242,6 +249,7 @@ export function updateEffects(fx: Effects, dt: number, runner?: Vector): void {
   fx.glow = Math.max(0, fx.glow - dt);
   fx.bossWarning = Math.max(0, fx.bossWarning - dt);
   fx.stageBanner = Math.max(0, fx.stageBanner - dt);
+  fx.boomTime = Math.max(0, fx.boomTime - dt);
 }
 
 export function shakeOffset(fx: Effects, rand: () => number): Vector {

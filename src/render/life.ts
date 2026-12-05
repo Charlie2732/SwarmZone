@@ -40,6 +40,7 @@ export function drawShadows(g: G, round: Round): void {
     else if (m.kind === "bat") shadow(g, m.x, m.y + 24, 10);
     else shadow(g, m.x, m.y + (m.kind === "tank" ? 19 : 15), m.kind === "tank" ? 18 : 13);
   }
+  if (round.bomb) shadow(g, round.bomb.x, round.bomb.y + 11, 11);
   shadow(g, round.player.x, round.player.y + 20, 15);
 }
 

@@ -7,7 +7,7 @@ import { nextPower } from "./powers";
 import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { HEART, INPUT_DELAY, INTRO, SWARM } from "./tuning";
+import { HEART, INPUT_DELAY, INTRO, STAGE_BOMB, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
 export type Screen = "splash" | "title" | "guide" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
@@ -155,6 +155,8 @@ function clearField(round: Round): void {
   round.rockets = [];
   round.blades = [];
   round.mines = [];
+  round.bomb = null;
+  round.bombAt = round.time + STAGE_BOMB.after;
   round.hostiles = [];
   round.fires = [];
   round.bolts = [];

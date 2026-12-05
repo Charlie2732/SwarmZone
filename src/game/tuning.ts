@@ -90,6 +90,9 @@ export const MASTERY = {
   superTime: 4, superRecharge: 35, rush: 1.7, zapReach: 45, zapEvery: 0.3, zapDamage: 2,
 };
 
+/** The bomb of a stage: seconds into it, how it lies, how far it reaches and what it takes of a boss. */
+export const STAGE_BOMB = { after: 75, distance: 170, reach: 24, radius: 260, bossShare: 0.1 };
+
 /** Seconds into a stage, how far off it appears, how close to pick up, share of full health. */
 export const HEART = { after: 40, distance: 130, reach: 22, heals: 0.5 };
 

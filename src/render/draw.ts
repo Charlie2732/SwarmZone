@@ -12,6 +12,7 @@ import { STICK, type Stick } from "../input/movement";
 import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
+import { bombIcon, drawFlash, drawStageBomb } from "./stageBomb";
 import { glow } from "./glow";
 import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats, drawVignette, posture } from "./life";
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
@@ -101,9 +102,9 @@ function heart(g: G, x: number, y: number, size: number, time: number) {
 }
 
 /** At the edge of the screen, the way to a heart out of sight. */
-function heartPointer(g: G, scene: Scene) {
+function pointer(g: G, scene: Scene, at: Vector | null, icon: (x: number, y: number) => void) {
   const { view, game, shake } = scene;
-  const { heart: at, player } = game.round;
+  const { player } = game.round;
   if (!at) return;
   const x = view.width / 2 + at.x - player.x + shake.x;
   const y = view.height / 2 + at.y - player.y + shake.y;
@@ -111,7 +112,7 @@ function heartPointer(g: G, scene: Scene) {
   const px = Math.min(view.width - 24, Math.max(24, x));
   const py = Math.min(view.height - 24, Math.max(118, y));
   const angle = Math.atan2(y - py, x - px);
-  heart(g, px, py, 2, scene.clock);
+  icon(px, py);
   g.fillStyle = C.cream;
   g.beginPath();
   g.moveTo(px + Math.cos(angle) * 21, py + Math.sin(angle) * 21);
@@ -361,6 +362,7 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   drawPuffs(g, effects, planet);
   crystals(g, round, scene.clock);
   mines(g, round, scene.clock);
+  drawStageBomb(g, round, scene.clock);
   if (round.heart) heart(g, round.heart.x, round.heart.y, 2.5, scene.clock);
   drawFires(g, round, scene.clock);
   drawWarnings(g, round, scene.clock);
@@ -831,7 +833,12 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   }
   drawVignette(g, view);
   if (game.screen === "play") damageGlow(g, view, effects.glow);
-  if (game.screen === "play") heartPointer(g, scene);
+  if (game.screen === "play") {
+    pointer(g, scene, game.round.heart, (x, y) => heart(g, x, y, 2, scene.clock));
+    pointer(g, scene, game.round.bomb, (x, y) => bombIcon(g, x, y, 0.85, scene.clock));
+    drawFlash(g, view, effects.boomTime);
+    if (effects.boomTime > 0) neon(g, "BOOM!", view.width / 2, view.height / 2 - 80, 40, C.gold, "#ff4a1f");
+  }
   hud(g, scene);
   if (game.screen === "play") {
     drawSoundButton(g, view, soundOn, false);

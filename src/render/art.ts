@@ -1,4 +1,4 @@
-import { blank, dots, ellipse, mix, outline, ramp, rect, type Grid } from "./pixelart";
+import { blank, dots, ellipse, mix, outline, ramp, rect, set, type Grid } from "./pixelart";
 
 export const INK = "#0d0b1e";
 const WHITE = "#fdf8e8";
@@ -126,6 +126,48 @@ function bat(colour: string, frame: number): Grid {
   return g;
 }
 
+/** The bomb of a stage: polished iron with a red band, a brass cap and a burning fuse. */
+function bomb(frame: number): Grid {
+  const g = blank(26, 28);
+  const iron = ramp("#4d4a78");
+  const band = ramp("#e8384f");
+  const brass = ramp("#e0a838");
+  ellipse(g, 11.5, 17, 10, 10, iron);
+  // the band follows the round of the body
+  for (let y = 17; y < 22; y++) {
+    for (let x = 0; x < g.w; x++) {
+      const tone = iron.indexOf(g.cells[y * g.w + x] ?? "");
+      const row = y - Math.round(((x - 11.5) / 10) ** 2 * -2);
+      if (tone >= 0 && row >= 18 && row <= 20) set(g, x, y, band[tone]!);
+    }
+  }
+  // shine
+  rect(g, 6, 11, 3, 2, "#cfd0f5");
+  rect(g, 5, 13, 2, 3, "#cfd0f5");
+  dots(g, WHITE, [6, 11], [7, 11], [6, 12]);
+  // cap
+  rect(g, 13, 6, 6, 4, brass[2]);
+  rect(g, 17, 6, 2, 4, brass[1]);
+  rect(g, 12, 9, 7, 2, brass[1]);
+  rect(g, 13, 6, 3, 1, brass[3]);
+  // fuse bending up to the flame
+  dots(g, "#c8a070", [16, 5], [16, 4], [17, 3], [18, 3], [19, 4], [20, 4]);
+  // flame, flickering between two shapes
+  const hot = "#ffd24a";
+  if (frame) {
+    dots(g, hot, [21, 1], [19, 2], [23, 3], [22, 6], [24, 5]);
+    dots(g, "#ff6a2f", [22, 2], [20, 3], [23, 5]);
+    rect(g, 21, 3, 2, 3, WHITE);
+  } else {
+    dots(g, hot, [21, 2], [21, 1], [24, 4], [23, 4], [21, 7], [21, 6]);
+    dots(g, "#ff6a2f", [23, 2], [23, 6], [19, 6]);
+    rect(g, 20, 3, 3, 3, WHITE);
+    dots(g, hot, [20, 3], [22, 5]);
+  }
+  outline(g, INK);
+  return g;
+}
+
 /** Body colour of the boss of each stage. */
 export const BOSS_COLOURS = ["#f0605a", "#8a5cf0", "#2fd3c0", "#f2b630", "#ee62b8", "#3f8cf5", "#6fd04f", "#9a96bd", "#d2304c", "#9b2fd0"];
 
@@ -174,6 +216,7 @@ const tiers = (own: string, make: (colour: string, frame: number) => Grid): Grid
 
 export const ART = {
   astronaut: frames((f) => astronaut(f)),
+  bomb: frames(bomb),
   nova: frames((f) => astronaut(f, true)),
   goldAstronaut: frames((f) => astronaut(f, false, true)),
   tealNova: frames((f) => astronaut(f, true, true)),

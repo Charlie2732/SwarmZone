@@ -2,7 +2,7 @@ import type { Weapon, WeaponId } from "./arms";
 import type { Hero } from "./heroes";
 import type { PowerId } from "./powers";
 import { createRng, type Rng } from "./random";
-import { BOSS, LEVELS, PLAYER, HEART, HERO_STATS } from "./tuning";
+import { BOSS, LEVELS, PLAYER, HEART, HERO_STATS, STAGE_BOMB } from "./tuning";
 import type { ChoiceId, UpgradeId } from "./upgrades";
 
 export interface Vector {
@@ -181,6 +181,9 @@ export interface Round {
   rockets: Rocket[];
   blades: Blade[];
   mines: Mine[];
+  bomb: Vector | null;
+  /** When the bomb of this stage appears; Infinity once it has. */
+  bombAt: number;
   crystals: Crystal[];
   hostiles: Hostile[];
   /** Collected from bosses; one of them is active. */
@@ -251,6 +254,8 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     rockets: [],
     blades: [],
     mines: [],
+    bomb: null,
+    bombAt: STAGE_BOMB.after,
     crystals: [],
     hostiles: [],
     powers: [],

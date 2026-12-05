@@ -14,6 +14,9 @@ export function testLevel(search: string, development: boolean): number | null {
   return development && Number.isInteger(level) && level >= 1 && level <= LEVEL_CAP ? level : null;
 }
 
+/** `?nytt` brings the bomb of the stage soon. Only on the development server. */
+export const testNew = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("nytt");
+
 /** `?kraft=is`, `slag`, `eld` or `alla` starts with that power. Only on the development server. */
 export function testPowers(search: string, development: boolean): PowerId[] | null {
   const wanted = new URLSearchParams(search).get("kraft");
