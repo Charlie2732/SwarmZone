@@ -1,0 +1,41 @@
+import type { GameEvent } from "../game/events";
+
+/** Shortest repeat interval, highest number of simultaneous copies and length, per sound. */
+export const SOUND_RULES = {
+  shot: { gap: 0.09, voices: 2, length: 0.08 },
+  hit: { gap: 0.05, voices: 3, length: 0.07 },
+  kill: { gap: 0.06, voices: 4, length: 0.18 },
+  crystal: { gap: 0.05, voices: 3, length: 0.12 },
+  damaged: { gap: 0.35, voices: 1, length: 0.2 },
+  level: { gap: 0.2, voices: 1, length: 0.5 },
+  upgrade: { gap: 0.1, voices: 1, length: 0.2 },
+  blast: { gap: 0.3, voices: 2, length: 0.45 },
+  bossArrived: { gap: 0.5, voices: 2, length: 1.1 },
+  bossDefeated: { gap: 0.3, voices: 2, length: 1 },
+  gameOver: { gap: 1, voices: 1, length: 1.2 },
+};
+
+export type SoundName = keyof typeof SOUND_RULES;
+
+export const SOUND_NAMES = Object.keys(SOUND_RULES) as SoundName[];
+
+export function soundFor(event: GameEvent): SoundName | null {
+  // a boss has its own sound when it dies
+  if (event.type === "kill" && event.kind === "boss") return null;
+  return event.type;
+}
+
+/** When each recently played sound started. Every sound has its own budget. */
+export type Limiter = Partial<Record<SoundName, number[]>>;
+
+export const createLimiter = (): Limiter => ({});
+
+export function allowSound(limiter: Limiter, name: SoundName, now: number): boolean {
+  const rule = SOUND_RULES[name];
+  const playing = (limiter[name] ?? []).filter((started) => now - started < rule.length);
+  limiter[name] = playing;
+  const last = playing[playing.length - 1];
+  if (playing.length >= rule.voices || (last !== undefined && now - last < rule.gap)) return false;
+  playing.push(now);
+  return true;
+}

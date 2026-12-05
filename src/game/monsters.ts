@@ -1,0 +1,102 @@
+import type { GameEvent } from "./events";
+import { random } from "./random";
+import type { Monster, MonsterKind, Round, View } from "./state";
+import { MONSTERS, SWARM, BOSS } from "./tuning";
+
+export function createMonster(kind: MonsterKind, x: number, y: number, time: number): Monster {
+  const base = MONSTERS[kind];
+  const health = base.health * (1 + time / SWARM.healthGrowthTime);
+  return {
+    kind,
+    x,
+    y,
+    health,
+    maxHealth: health,
+    speed: base.speed * (1 + Math.min(1, time / SWARM.speedGrowthTime)),
+    radius: base.radius,
+    contactDamage: base.contactDamage,
+    crystalValue: base.crystalValue,
+    orbCooldown: 0,
+    flash: 0,
+  };
+}
+
+function spawnOutsideView(round: Round, kind: MonsterKind, view: View): Monster {
+  const angle = random(round.rng) * Math.PI * 2;
+  const distance = Math.hypot(view.width, view.height) / 2 + SWARM.spawnMargin;
+  const monster = createMonster(
+    kind,
+    round.player.x + Math.cos(angle) * distance,
+    round.player.y + Math.sin(angle) * distance,
+    round.time,
+  );
+  round.monsters.push(monster);
+  return monster;
+}
+
+function ordinaryKind(round: Round): MonsterKind {
+  const roll = random(round.rng);
+  if (round.time > SWARM.tankFrom && roll < SWARM.tankShare) return "tank";
+  if (round.time > SWARM.batFrom && roll < SWARM.batShare) return "bat";
+  return "blob";
+}
+
+export function updateSpawning(round: Round, view: View, dt: number, events: GameEvent[]): void {
+  round.spawnTimer -= dt;
+  if (round.spawnTimer <= 0 && round.monsters.filter((m) => m.kind !== "boss").length < SWARM.maxOrdinary) {
+    round.spawnTimer = Math.max(SWARM.shortestInterval, SWARM.firstInterval - round.time / SWARM.intervalShrinkTime);
+    spawnOutsideView(round, ordinaryKind(round), view);
+  }
+  if (round.time >= round.nextBossAt) {
+    round.nextBossAt += BOSS.every;
+    const boss = spawnOutsideView(round, "boss", view);
+    events.push({ type: "bossArrived", x: boss.x, y: boss.y });
+  }
+}
+
+/** Keeps monsters from stacking into one. */
+function separate(monsters: Monster[]): void {
+  for (let i = 0; i < monsters.length; i++) {
+    const a = monsters[i]!;
+    for (let j = i + 1; j < monsters.length; j++) {
+      const b = monsters[j]!;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const min = (a.radius + b.radius) * 0.8;
+      const squared = dx * dx + dy * dy;
+      if (squared >= min * min || squared <= 0.01) continue;
+      const distance = Math.sqrt(squared);
+      const push = ((min - distance) / distance) * 0.25;
+      a.x -= dx * push;
+      a.y -= dy * push;
+      b.x += dx * push;
+      b.y += dy * push;
+    }
+  }
+}
+
+export function moveMonsters(round: Round, view: View, dt: number, events: GameEvent[]): void {
+  const { player } = round;
+  const tooFar = Math.hypot(view.width, view.height);
+  let damage = 0;
+  for (const m of round.monsters) {
+    const dx = player.x - m.x;
+    const dy = player.y - m.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    m.x += (dx / distance) * m.speed * dt;
+    m.y += (dy / distance) * m.speed * dt;
+    m.flash -= dt;
+    m.orbCooldown -= dt;
+    if (distance < m.radius + 8) damage += m.contactDamage * dt * SWARM.contactFactor;
+    // far behind: bring it around to the other side
+    if (distance > tooFar) {
+      m.x = player.x + dx * 0.6;
+      m.y = player.y + dy * 0.6;
+    }
+  }
+  if (damage > 0) {
+    player.health -= damage;
+    events.push({ type: "damaged", amount: damage });
+  }
+  separate(round.monsters);
+}

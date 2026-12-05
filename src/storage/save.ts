@@ -1,0 +1,45 @@
+export const SAVE_KEY = "swarm-zone:save";
+
+export interface SaveData {
+  version: 1;
+  bestTime: number;
+  soundOn: boolean;
+}
+
+export type Store = Pick<Storage, "getItem" | "setItem">;
+
+const defaults = (): SaveData => ({ version: 1, bestTime: 0, soundOn: true });
+
+/** Saved text is untrusted: every field is checked and falls back to its default. */
+export function parseSave(text: string | null): SaveData {
+  const save = defaults();
+  let value: unknown;
+  try {
+    value = JSON.parse(text ?? "null");
+  } catch {
+    return save;
+  }
+  if (typeof value !== "object" || value === null) return save;
+  const record = value as Record<string, unknown>;
+  if (record.version !== 1) return save;
+  const { bestTime, soundOn } = record;
+  if (typeof bestTime === "number" && Number.isFinite(bestTime) && bestTime >= 0) save.bestTime = bestTime;
+  if (typeof soundOn === "boolean") save.soundOn = soundOn;
+  return save;
+}
+
+export function loadSave(store: Store | null): SaveData {
+  try {
+    return parseSave(store?.getItem(SAVE_KEY) ?? null);
+  } catch {
+    return defaults();
+  }
+}
+
+export function writeSave(store: Store | null, save: SaveData): void {
+  try {
+    store?.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // storage may be blocked or full; the game keeps the values in memory
+  }
+}

@@ -1,0 +1,23 @@
+import { collectCrystals } from "./crystals";
+import type { GameEvent } from "./events";
+import { moveMonsters, updateSpawning } from "./monsters";
+import { movePlayer } from "./player";
+import type { Round, Vector, View } from "./state";
+import { fireWeapon, moveShots, updateBlast, updateOrbs } from "./weapons";
+
+/** Advances the round by dt seconds and returns what happened. */
+export function step(round: Round, move: Vector, view: View, dt: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  round.time += dt;
+  movePlayer(round.player, move, dt);
+  updateSpawning(round, view, dt, events);
+  fireWeapon(round, dt, events);
+  moveShots(round, dt, events);
+  updateBlast(round, dt, events);
+  moveMonsters(round, view, dt, events);
+  updateOrbs(round, dt, events);
+  round.monsters = round.monsters.filter((m) => m.health > 0);
+  round.shots = round.shots.filter((s) => s.timeLeft > 0);
+  collectCrystals(round, dt, events);
+  return events;
+}

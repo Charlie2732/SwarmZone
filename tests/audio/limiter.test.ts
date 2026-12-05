@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { allowSound, createLimiter, SOUND_NAMES, soundFor } from "../../src/audio/limiter";
+
+describe("sounds", () => {
+  it("has the eleven sounds of the specification", () => expect(SOUND_NAMES).toHaveLength(11));
+  it("maps every event to its own sound", () => {
+    const at = { x: 0, y: 0 };
+    const names = [
+      soundFor({ type: "shot", ...at }), soundFor({ type: "hit", kind: "blob", ...at }),
+      soundFor({ type: "kill", kind: "blob", ...at }), soundFor({ type: "crystal", value: 1 }),
+      soundFor({ type: "damaged", amount: 1 }), soundFor({ type: "level", level: 2 }),
+      soundFor({ type: "upgrade", id: "rate" }), soundFor({ type: "blast", radius: 1, ...at }),
+      soundFor({ type: "bossArrived", ...at }), soundFor({ type: "bossDefeated", ...at }),
+      soundFor({ type: "gameOver" }),
+    ];
+    expect(new Set(names)).toEqual(new Set(SOUND_NAMES));
+  });
+  it("leaves a boss kill to the boss sound", () => {
+    expect(soundFor({ type: "kill", kind: "boss", x: 0, y: 0 })).toBeNull();
+  });
+});
+
+describe("limiter", () => {
+  it("refuses a repeat that comes too soon", () => {
+    const l = createLimiter();
+    expect(allowSound(l, "hit", 0)).toBe(true);
+    expect(allowSound(l, "hit", 0.001)).toBe(false);
+    expect(allowSound(l, "hit", 1)).toBe(true);
+  });
+  it("limits simultaneous copies", () => {
+    const l = createLimiter();
+    let allowed = 0;
+    for (let t = 0; t < 0.1; t += 0.001) if (allowSound(l, "kill", t)) allowed++;
+    expect(allowed).toBeLessThanOrEqual(4);
+  });
+  it("never lets frequent sounds block important ones", () => {
+    const l = createLimiter();
+    for (let t = 0; t <= 1; t += 0.01) for (const n of ["shot", "hit", "kill", "crystal"] as const) allowSound(l, n, t);
+    for (const n of ["damaged", "level", "bossArrived", "bossDefeated"] as const) expect(allowSound(l, n, 1)).toBe(true);
+  });
+});

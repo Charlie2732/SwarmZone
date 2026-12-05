@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Swarm Zone (testversion)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#05040c;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+const C={ink:"#0d0b1e",night:"#171433",deep:"#25204d",violet:"#6a4cc0",coral:"#ee6a5f",gold:"#f4c64e",cream:"#f6efd9",teal:"#3fc7b4",green:"#7bcb5a",blue:"#4a8fe0",pink:"#e377b8",stone:"#8b87a8"};
+const canvas=document.getElementById("c"), g=canvas.getContext("2d");
+let W=360,H=640,scale=1;
+function resize(){
+  const w=innerWidth,h=innerHeight,dpr=devicePixelRatio||1;
+  const unit=Math.max(Math.min(w,h)/360, 0.6);
+  W=w/unit; H=h/unit; scale=unit*dpr;
+  canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+}
+addEventListener("resize",resize); resize();
+
+function makeSprite(rows,map){
+  const c=document.createElement("canvas"); c.width=rows[0].length; c.height=rows.length;
+  const x=c.getContext("2d");
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(map[ch]){x.fillStyle=map[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+const blobRows=["..kkkk..",".kmmmmk.","kmwmmwmk","kmkmmkmk","kmmmmmmk","kmmkkmmk",".kmmmmk.",".k.kk.k."];
+const S={
+  astro:makeSprite(["...wwww...","..wwwwww..","..wbbbbw..","..wbbcbw..","..wwwwww..",".gwwoowwg.",".wwwwwwww.","..wwwwww..","..ww..ww..","..gg..gg.."],{w:C.cream,b:C.blue,c:C.teal,o:C.gold,g:C.stone}),
+  blob:makeSprite(blobRows,{k:C.ink,m:C.green,w:C.cream}),
+  tank:makeSprite(blobRows,{k:C.ink,m:C.violet,w:C.cream}),
+  bat:makeSprite(["k........k","kk..kk..kk","kmkkmmkkmk","kmmymmymmk",".kmmmmmmk.","..k.kk.k.."],{k:C.ink,m:C.pink,y:C.gold}),
+  boss:makeSprite(["...kkkkkk...","..kmmmmmmk..",".kmmmmmmmmk.","kmyymmmmyymk","kmykmmmmkymk","kmmmmmmmmmmk","kmmkwkwkwmmk","kmmkkkkkkmmk",".kmmmmmmmmk.",".kmk.kk.kmk.",".kk..kk..kk."],{k:C.ink,m:C.coral,y:C.gold,w:C.cream}),
+};
+
+const UPGRADES=[
+  {id:"rate", name:"SNABBARE SKOTT", text:"Du skjuter oftare",      color:C.gold,  max:6, apply:p=>p.delay*=0.82},
+  {id:"multi",name:"FLER SKOTT",     text:"Ett skott till per gång", color:C.gold,  max:5, apply:p=>p.shots++},
+  {id:"power",name:"STARKARE SKOTT", text:"Mer skada",               color:C.coral, max:6, apply:p=>p.damage+=0.7},
+  {id:"pierce",name:"GENOMSKOTT",    text:"Skotten går igenom",      color:C.coral, max:4, apply:p=>p.pierce++},
+  {id:"orbit",name:"SKÖLDRING",      text:"Ett klot snurrar runt dig",color:C.teal, max:6, apply:p=>p.orbs++},
+  {id:"nova", name:"STÖTVÅG",        text:"Smäller till allt nära",  color:C.violet,max:4, apply:p=>p.nova++},
+  {id:"speed",name:"RAKETSKOR",      text:"Du springer fortare",     color:C.pink,  max:4, apply:p=>p.speed*=1.13},
+  {id:"magnet",name:"MAGNET",        text:"Drar in kristaller",      color:C.blue,  max:4, apply:p=>p.magnet*=1.5},
+  {id:"heart",name:"EXTRA LIV",      text:"Mer liv och fullt läkt",  color:C.green, max:5, apply:p=>{p.maxHp+=25;p.hp=p.maxHp}},
+];
+
+let p,foes,shots,gems,sparks,time,kills,level,xp,need,spawnT,shotT,novaT,novaFx,bossAt,state,choices,taken,orbAngle,overAt;
+let best=0; try{best=+localStorage.getItem("swarm-best")||0}catch{}
+
+function reset(){
+  p={x:0,y:0,hp:100,maxHp:100,speed:95,delay:0.7,shots:1,damage:1,pierce:0,orbs:0,nova:0,magnet:45,face:1};
+  foes=[];shots=[];gems=[];sparks=[];time=0;kills=0;level=1;xp=0;need=5;spawnT=0;shotT=0;novaT=0;novaFx=0;bossAt=90;orbAngle=0;taken={};
+}
+reset(); state="title";
+
+const keys=new Set(); let stick=null, buttons=[];
+function start(){reset();state="play"}
+function pick(i){
+  const u=choices[i]; if(!u)return;
+  u.apply(p); taken[u.id]=(taken[u.id]||0)+1; state="play"; stick=null; keys.clear();
+}
+function levelUp(){
+  const pool=UPGRADES.filter(u=>(taken[u.id]||0)<u.max);
+  if(!pool.length){p.hp=p.maxHp;return}
+  choices=[]; while(choices.length<3&&pool.length)choices.push(pool.splice(Math.random()*pool.length|0,1)[0]);
+  state="pick"; overAt=performance.now();
+}
+const locked=()=>performance.now()-overAt<500;
+
+addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+  if(state==="title"&&(k==="enter"||k===" "))start();
+  else if(state==="over"&&!locked()&&(k==="enter"||k===" "))start();
+  else if(state==="pick"&&!locked()&&["1","2","3"].includes(k))pick(+k-1);
+  else if(k==="p"||k==="escape"){if(state==="play")state="pause";else if(state==="pause")state="play"}
+  else if(state==="pause"&&(k===" "||k==="enter"))state="play";
+  keys.add(k); if(k.startsWith("arrow")||k===" ")e.preventDefault();
+});
+addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+addEventListener("blur",()=>keys.clear());
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="play"){state="pause";stick=null}});
+const point=e=>({x:e.clientX/innerWidth*W,y:e.clientY/innerHeight*H});
+canvas.addEventListener("pointerdown",e=>{
+  e.preventDefault(); const q=point(e);
+  if(state==="title")start();
+  else if(state==="over"){if(!locked())start()}
+  else if(state==="pause")state="play";
+  else if(state==="pick"){if(!locked()){const i=buttons.findIndex(b=>q.x>=b.x&&q.x<=b.x+b.w&&q.y>=b.y&&q.y<=b.y+b.h);if(i>=0)pick(i)}}
+  else if(!stick){stick={id:e.pointerId,ox:q.x,oy:q.y,x:q.x,y:q.y};try{canvas.setPointerCapture(e.pointerId)}catch{}}
+});
+canvas.addEventListener("pointermove",e=>{
+  if(!stick||e.pointerId!==stick.id)return;
+  const q=point(e); stick.x=q.x; stick.y=q.y;
+  const dx=q.x-stick.ox,dy=q.y-stick.oy,d=Math.hypot(dx,dy);
+  if(d>40){stick.ox=q.x-dx/d*40;stick.oy=q.y-dy/d*40}
+});
+for(const t of ["pointerup","pointercancel"])canvas.addEventListener(t,e=>{if(stick&&e.pointerId===stick.id)stick=null});
+
+function moveInput(){
+  let x=0,y=0;
+  if(keys.has("arrowleft")||keys.has("a"))x--; if(keys.has("arrowright")||keys.has("d"))x++;
+  if(keys.has("arrowup")||keys.has("w"))y--; if(keys.has("arrowdown")||keys.has("s"))y++;
+  if(stick){const dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=Math.hypot(dx,dy);if(d>6){x=dx/Math.max(d,24);y=dy/Math.max(d,24)}}
+  const d=Math.hypot(x,y); if(d>1){x/=d;y/=d}
+  return {x,y};
+}
+
+function spawn(kind){
+  const a=Math.random()*6.283, r=Math.hypot(W,H)/2+30;
+  const x=p.x+Math.cos(a)*r, y=p.y+Math.sin(a)*r, grow=1+time/110, rush=1+Math.min(1,time/360);
+  const T={blob:{hp:1.6*grow,sp:34,r:11,dmg:12,xp:1},bat:{hp:1*grow,sp:62,r:11,dmg:9,xp:1},tank:{hp:6*grow,sp:25,r:15,dmg:20,xp:3},
+           boss:{hp:90*grow,sp:36,r:34,dmg:34,xp:30}}[kind];
+  T.sp*=rush; foes.push({kind,x,y,max:T.hp,flash:0,orbCd:0,...T});
+}
+function burst(x,y,color,n){for(let i=0;i<n&&sparks.length<220;i++){const a=Math.random()*6.283,v=30+Math.random()*70;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0.4,color})}}
+function hurt(f,amount){
+  if(f.hp<=0)return;
+  f.hp-=amount; f.flash=0.08;
+  if(f.hp<=0){
+    kills++; burst(f.x,f.y,f.kind==="boss"?C.coral:C.cream,f.kind==="boss"?60:5);
+    if(f.kind==="boss"){for(let i=0;i<15;i++)gems.push({x:f.x+Math.random()*60-30,y:f.y+Math.random()*60-30,v:2});p.hp=Math.min(p.maxHp,p.hp+40)}
+    else gems.push({x:f.x,y:f.y,v:f.xp});
+  }
+}
+
+function update(dt){
+  time+=dt;
+  const m=moveInput(); p.x+=m.x*p.speed*dt; p.y+=m.y*p.speed*dt; if(m.x)p.face=m.x<0?-1:1;
+
+  spawnT-=dt;
+  if(spawnT<=0&&foes.length<170){
+    spawnT=Math.max(0.18,1.15-time/210);
+    const r=Math.random();
+    spawn(time>75&&r<0.14?"tank":time>30&&r<0.45?"bat":"blob");
+  }
+  if(time>=bossAt){spawn("boss");bossAt+=90}
+
+  shotT-=dt;
+  if(shotT<=0){
+    let near=null,nd=260*260;
+    for(const f of foes){const d=(f.x-p.x)**2+(f.y-p.y)**2;if(d<nd){nd=d;near=f}}
+    if(near){
+      shotT=p.delay; const base=Math.atan2(near.y-p.y,near.x-p.x);
+      for(let i=0;i<p.shots;i++){const a=base+(i-(p.shots-1)/2)*0.24;shots.push({x:p.x,y:p.y,vx:Math.cos(a)*260,vy:Math.sin(a)*260,t:1.1,left:p.pierce,hit:new Set()})}
+    }
+  }
+  for(const s of shots){
+    s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;
+    for(const f of foes){
+      if(f.hp>0&&!s.hit.has(f)&&(f.x-s.x)**2+(f.y-s.y)**2<(f.r+4)**2){
+        s.hit.add(f);hurt(f,p.damage);if(s.left--<=0){s.t=0;break}
+      }
+    }
+  }
+  orbAngle+=dt*2.6;
+  if(p.nova){novaT-=dt;if(novaT<=0){novaT=5.2-p.nova*0.7;novaFx=0.35;const R=70+p.nova*14;for(const f of foes)if(Math.hypot(f.x-p.x,f.y-p.y)<R+f.r)hurt(f,1.5+p.nova)}}
+  novaFx=Math.max(0,novaFx-dt);
+
+  for(const f of foes){
+    const dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy)||1;
+    f.x+=dx/d*f.sp*dt;f.y+=dy/d*f.sp*dt;f.flash-=dt;f.orbCd-=dt;
+    for(let i=0;i<p.orbs;i++){const o=orb(i);if(f.orbCd<=0&&Math.hypot(f.x-o.x,f.y-o.y)<f.r+8){hurt(f,1+p.damage*0.6);f.orbCd=0.35}}
+    if(f.hp>0&&d<f.r+8)p.hp-=f.dmg*dt*1.5;
+    // far behind: bring it around to the other side
+    if(d>Math.hypot(W,H)){f.x=p.x+dx*0.6;f.y=p.y+dy*0.6}
+  }
+  // keep enemies from stacking into one
+  for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){
+    const a=foes[i],b=foes[j],dx=b.x-a.x,dy=b.y-a.y,min=(a.r+b.r)*0.8,d2=dx*dx+dy*dy;
+    if(d2<min*min&&d2>0.01){const d=Math.sqrt(d2),push=(min-d)/d*0.25;a.x-=dx*push;a.y-=dy*push;b.x+=dx*push;b.y+=dy*push}
+  }
+  foes=foes.filter(f=>f.hp>0); shots=shots.filter(s=>s.t>0);
+
+  for(const q of gems){
+    const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;
+    if(d<p.magnet)q.pulled=true;
+    if(q.pulled){const v=240*dt;q.x+=dx/d*v;q.y+=dy/d*v}
+    if(d<12){q.got=true;xp+=q.v}
+  }
+  gems=gems.filter(q=>!q.got); if(gems.length>300)gems.splice(0,gems.length-300);
+  for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt} sparks=sparks.filter(s=>s.t>0);
+
+  if(p.hp<=0){p.hp=0;state="over";overAt=performance.now();stick=null;if(time>best){best=time;try{localStorage.setItem("swarm-best",String(best))}catch{}}}
+  else if(xp>=need){xp-=need;level++;need=Math.round(need*1.15+3);levelUp()}
+}
+function orb(i){const a=orbAngle+i*6.283/p.orbs;return{x:p.x+Math.cos(a)*52,y:p.y+Math.sin(a)*52}}
+
+const clock=t=>String(t/60|0).padStart(2,"0")+":"+String(t%60|0).padStart(2,"0");
+function text(t,x,y,size,color,align="center"){g.font=`bold ${size}px Consolas,"Courier New",monospace`;g.textAlign=align;g.fillStyle=color;g.fillText(t,x,y)}
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function circle(x,y,r,c,fill){g.beginPath();g.arc(x,y,r,0,6.283);if(fill){g.fillStyle=c;g.fill()}else{g.strokeStyle=c;g.lineWidth=2;g.stroke()}}
+const hash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
+
+function draw(){
+  g.setTransform(scale,0,0,scale,0,0); g.imageSmoothingEnabled=false;
+  box(0,0,W,H,C.night);
+  const cx=W/2-p.x,cy=H/2-p.y,cell=90;
+  for(let i=Math.floor(-cx/cell)-1;i<=Math.floor((W-cx)/cell)+1;i++)for(let j=Math.floor(-cy/cell)-1;j<=Math.floor((H-cy)/cell)+1;j++){
+    const x=i*cell+cx,y=j*cell+cy;
+    if(hash(i,j)<0.07){const r=14+hash(j,i)*26;circle(x+40,y+40,r,C.deep,true);circle(x+44,y+44,r*0.7,C.night,true)}
+    for(let k=0;k<4;k++)box(x+hash(i+k,j)*cell,y+hash(i,j+k+9)*cell,2,2,k?C.deep:C.stone);
+  }
+  g.save(); g.translate(cx,cy);
+  for(const q of gems){const c=q.v>1?C.gold:C.teal;box(q.x-2,q.y-5,4,10,c);box(q.x-5,q.y-2,10,4,c);box(q.x-2,q.y-2,4,4,C.cream)}
+  if(novaFx>0){g.globalAlpha=novaFx*2.5;circle(p.x,p.y,(70+p.nova*14)*(1-novaFx),C.violet,false);g.globalAlpha=1}
+  for(const f of foes){
+    const img=S[f.kind],s=f.kind==="boss"?6:f.kind==="tank"?4:3,w=img.width*s,h=img.height*s,bob=Math.sin(time*6+f.max*7+f.x*0.05)*1.5;
+    if(f.flash>0)g.globalAlpha=0.5;
+    g.drawImage(img,Math.round(f.x-w/2),Math.round(f.y-h/2+bob),w,h); g.globalAlpha=1;
+    if(f.kind==="boss"){box(f.x-34,f.y-44,68,6,C.deep);box(f.x-34,f.y-44,68*Math.max(0,f.hp/f.max),6,C.coral)}
+  }
+  for(const s of shots){box(s.x-3,s.y-3,6,6,C.gold);box(s.x-1,s.y-1,2,2,C.cream)}
+  if(p.orbs){g.globalAlpha=0.35;circle(p.x,p.y,52,C.teal,false);g.globalAlpha=1;for(let i=0;i<p.orbs;i++){const o=orb(i);circle(o.x,o.y,7,C.teal,true);circle(o.x,o.y,3,C.cream,true)}}
+  g.save();g.translate(Math.round(p.x),Math.round(p.y));g.scale(p.face,1);g.drawImage(S.astro,-15,-15,30,30);g.restore();
+  for(const s of sparks)box(s.x-1.5,s.y-1.5,3,3,s.color);
+  g.restore();
+
+  if(state==="title"){
+    box(0,0,W,H,"rgba(13,11,30,.82)");
+    text("SWARM ZONE",W/2,H/2-90,38,C.gold); text("testversion",W/2,H/2-64,14,C.stone);
+    g.drawImage(S.astro,W/2-30,H/2-40,60,60);
+    text("Mobil: dra med tummen",W/2,H/2+60,15,C.cream); text("Dator: piltangenter eller WASD",W/2,H/2+82,15,C.cream);
+    text("Du skjuter automatiskt",W/2,H/2+104,15,C.cream);
+    text("TRYCK FÖR ATT STARTA",W/2,H/2+150,18,C.teal);
+    return;
+  }
+  box(0,0,W,48,"rgba(13,11,30,.9)");
+  text("NIVÅ "+level,12,21,16,C.gold,"left"); text(clock(time),W/2,22,19,C.cream); text(kills+" st",W-12,21,16,C.coral,"right");
+  box(12,29,W-24,6,C.deep);box(12,29,(W-24)*Math.min(1,xp/need),6,C.teal);
+  box(12,38,W-24,5,C.deep);box(12,38,(W-24)*p.hp/p.maxHp,5,C.coral);
+  if(stick){g.globalAlpha=0.7;circle(stick.ox,stick.oy,40,C.stone,false);circle(stick.x,stick.y,16,C.stone,true);g.globalAlpha=1}
+
+  if(state==="pick"){
+    box(0,0,W,H,"rgba(13,11,30,.8)");
+    const wide=W>H, bw=wide?Math.min(200,(W-60)/3):Math.min(310,W-40), bh=wide?120:92;
+    const top=wide?H/2-40:H/2-(3*bh+24)/2+20;
+    text("NY NIVÅ!",W/2,top-46,30,C.gold); text("Välj en uppgradering",W/2,top-20,14,C.cream);
+    buttons=choices.map((u,i)=>wide?{x:W/2-(bw*3+24)/2+i*(bw+12),y:top,w:bw,h:bh}:{x:(W-bw)/2,y:top+i*(bh+12),w:bw,h:bh});
+    choices.forEach((u,i)=>{const b=buttons[i];box(b.x,b.y,b.w,b.h,C.deep);g.strokeStyle=u.color;g.lineWidth=3;g.strokeRect(b.x,b.y,b.w,b.h);
+      text(u.name,b.x+b.w/2,b.y+b.h/2-12,wide?14:19,u.color);text(u.text,b.x+b.w/2,b.y+b.h/2+14,wide?11:13,C.cream);
+      text((taken[u.id]?"steg "+(taken[u.id]+1):"NY"),b.x+b.w/2,b.y+b.h-10,11,C.stone)});
+  }
+  if(state==="pause"){box(0,0,W,H,"rgba(13,11,30,.8)");text("PAUS",W/2,H/2,34,C.cream);text("Tryck för att fortsätta",W/2,H/2+32,15,C.teal)}
+  if(state==="over"){
+    box(0,0,W,H,"rgba(13,11,30,.84)");
+    text("GAME OVER",W/2,H/2-70,36,C.coral);
+    text("Du överlevde "+clock(time),W/2,H/2-22,19,C.cream);
+    text(kills+" monster, nivå "+level,W/2,H/2+6,16,C.cream);
+    text("Rekord "+clock(best),W/2,H/2+36,16,C.gold);
+    text("Tryck för att spela igen",W/2,H/2+90,17,C.teal);
+  }
+}
+
+let last=null;
+function frame(now){
+  const dt=last===null?0:Math.min(0.05,(now-last)/1000); last=now;
+  if(state==="play")update(dt);
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
