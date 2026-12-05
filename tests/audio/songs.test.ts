@@ -9,7 +9,7 @@ describe("songs", () => {
     expect(frequency("A#4")).toBeCloseTo(466.16, 1);
   });
   it.each(Object.entries(SONGS))("%s has four voices of equal length with valid notes", (_, song) => {
-    expect(song.lead.length).toBe(128);
+    expect(song.lead.length).toBe(song.once ? 64 : 128);
     for (const voice of [song.lead, song.harmony, song.bass]) {
       expect(voice).toHaveLength(song.lead.length);
       for (const token of voice) if (token !== "." && token !== "-") expect(frequency(token)).toBeGreaterThan(20);
@@ -23,12 +23,14 @@ describe("which song", () => {
   it("plays the action song on the menus and during play", () => {
     for (const screen of ["title", "play", "pick"] as const) expect(songFor(screen, false)).toBe("action");
   });
-  it("changes to the synthwave tune after the first stage", () => {
-    expect(songFor("play", false, 1)).toBe("action");
-    for (const stage of [2, 5, 10]) expect(songFor("play", false, stage)).toBe("synth");
+  it("changes tune as the stages pass", () => {
+    const heard = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((stage) => songFor("play", false, stage));
+    expect(heard).toEqual(["action", "synth", "synth", "adventure", "adventure", "mystic", "mystic", "finale", "finale", "finale"]);
     expect(songFor("play", true, 5)).toBe("boss");
     expect(songFor("title", false, 5)).toBe("action");
-    expect(songFor("won", false, 10)).toBeNull();
+  });
+  it("has tunes that all differ", () => {
+    expect(new Set(Object.values(SONGS).map((song) => song.lead.join())).size).toBe(Object.keys(SONGS).length);
   });
   it("builds the synthwave tune on the first theme", () => {
     expect(SONGS.synth.style).toBe("synth");
@@ -40,9 +42,14 @@ describe("which song", () => {
     expect(songFor("play", true)).toBe("boss");
     expect(songFor("title", true)).toBe("action");
   });
-  it("is silent when paused or over", () => {
+  it("is silent when paused", () => {
     expect(songFor("pause", false)).toBeNull();
-    expect(songFor("over", true)).toBeNull();
+  });
+  it("plays a melody once for victory and for defeat", () => {
+    expect(songFor("won", false, 10)).toBe("victory");
+    expect(songFor("over", true, 3)).toBe("defeat");
+    expect([SONGS.victory.once, SONGS.defeat.once]).toEqual([true, true]);
+    expect(Object.values(SONGS).filter((song) => song.once)).toHaveLength(2);
   });
 });
 

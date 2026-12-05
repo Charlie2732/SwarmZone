@@ -157,8 +157,9 @@ export function createMusic(audio: () => AudioContext | null) {
       }
       const due = dueSteps(nextTime, context.currentTime, LOOKAHEAD, step);
       for (const start of due.times) {
+        if (song.once && position >= song.lead.length) break;
         playStep(context, song, position, start, step);
-        position = (position + 1) % song.lead.length;
+        position = song.once ? position + 1 : (position + 1) % song.lead.length;
       }
       nextTime = due.next;
     },

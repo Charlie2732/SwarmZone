@@ -58,5 +58,6 @@ describe("stage cleared", () => {
     expect(commandForKey("cleared", "a")).toBeNull();
     expect(commandForTap("cleared", { x: 100, y: 300 }, viewFor(360, 700, 1), 0)).toBe("start");
     expect(songFor("cleared", false, 2)).toBe("synth");
+    expect(songFor("cleared", false, 6)).toBe("mystic");
   });
 });
