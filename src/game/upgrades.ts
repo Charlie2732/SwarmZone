@@ -3,7 +3,7 @@ import { ARMS, MAX_WEAPONS, MAX_WEAPON_STEP, WEAPON_IDS, type WeaponId } from ".
 import { random } from "./random";
 import type { Player, Round } from "./state";
 
-export type UpgradeId = "rate" | "multi" | "power" | "pierce" | "orbit" | "nova" | "speed" | "magnet" | "heart";
+export type UpgradeId = "rate" | "multi" | "power" | "pierce" | "orbit" | "nova" | "speed" | "magnet" | "heart" | "shield";
 
 /** Something that can be picked at a new level: an upgrade, or a weapon or a step for it. */
 export type ChoiceId = UpgradeId | `weapon:${WeaponId}`;
@@ -29,6 +29,7 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: "speed", name: "RAKETSKOR", text: "Du springer fortare", colour: "pink", maxStep: 4, apply: (p) => { p.speed *= 1.13; } },
   { id: "magnet", name: "MAGNET", text: "Drar in kristaller", colour: "blue", maxStep: 4, apply: (p) => { p.pickupReach *= 1.5; } },
   { id: "heart", name: "EXTRA LIV", text: "Mer liv och fullt läkt", colour: "green", maxStep: 5, apply: (p) => { p.maxHealth += 25; p.health = p.maxHealth; } },
+  { id: "shield", name: "KRAFTSKÖLD", text: "Stoppar en träff då och då", colour: "blue", maxStep: 3, apply: (p) => { p.shield++; } },
 ];
 
 export const upgradeById = (id: UpgradeId): Upgrade => UPGRADES.find((u) => u.id === id)!;

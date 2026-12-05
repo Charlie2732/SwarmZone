@@ -73,10 +73,6 @@ export function commandForKey(screen: Screen, key: string): Command | null {
       return pauseKey ? "pause" : null;
     case "pause":
       return confirm || pauseKey ? "resume" : null;
-    case "arm":
-      return confirm ? "start" : number(6);
-    case "unlock":
-      return number(5);
     case "pick":
       return number(3);
   }

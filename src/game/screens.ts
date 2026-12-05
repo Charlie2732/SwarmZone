@@ -1,5 +1,4 @@
-import { addWeapon } from "./arsenal";
-import { MAX_WEAPONS, WEAPON_IDS, type WeaponId } from "./arms";
+import { WEAPON_IDS } from "./arms";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
 import { nextPower } from "./powers";
@@ -9,7 +8,7 @@ import { step } from "./step";
 import { HEART, INPUT_DELAY, INTRO, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "splash" | "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "cleared" | "over" | "won";
+export type Screen = "splash" | "title" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
 
 export interface Game {
   screen: Screen;
@@ -19,23 +18,17 @@ export interface Game {
   titleFade: number;
   bestTime: number;
   round: Round;
-  unlocked: WeaponId[];
-  lastWeapon: WeaponId;
   hero: Hero;
 }
 
-export const createGame = (bestTime: number, unlocked: readonly WeaponId[] = ["shot"], hero: Hero = "astro"): Game => ({
+export const createGame = (bestTime: number, hero: Hero = "astro"): Game => ({
   hero,
   screen: "title",
   screenTime: 0,
   titleFade: 0,
   bestTime,
   round: createRound(0),
-  unlocked: [...unlocked],
-  lastWeapon: "shot",
 });
-
-export const lockedWeapons = (game: Game): WeaponId[] => WEAPON_IDS.filter((id) => !game.unlocked.includes(id));
 
 function show(game: Game, screen: Screen): void {
   game.screen = screen;
@@ -63,22 +56,18 @@ export function toTitle(game: Game): void {
 
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 
-function newRound(game: Game, weapon: WeaponId, seed: number): void {
-  game.lastWeapon = weapon;
-  game.round = createRound(seed, weapon, game.unlocked, game.hero);
+function newRound(game: Game, seed: number): void {
+  // every weapon can turn up from the crystals
+  game.round = createRound(seed, "shot", WEAPON_IDS, game.hero);
   show(game, "play");
 }
 
-/** From the title or result screen, or confirming the marked weapon. */
+/** From the title or result screen, or on from a cleared stage. */
 export function start(game: Game, seed: number): void {
   if (game.screen === "title" ? game.screenTime < game.titleFade : locked(game)) return;
-  if (game.screen === "arm") newRound(game, game.lastWeapon, seed);
   // levels earned from the cleared field follow on the first step
-  else if (game.screen === "cleared") show(game, "play");
-  else if (game.screen === "title" || game.screen === "over" || game.screen === "won") {
-    if (game.unlocked.length > 1) show(game, "arm");
-    else newRound(game, "shot", seed);
-  }
+  if (game.screen === "cleared") show(game, "play");
+  else if (game.screen === "title" || game.screen === "over" || game.screen === "won") newRound(game, seed);
 }
 
 /** Switches boss weapon during play. */
@@ -136,13 +125,8 @@ function clearField(round: Round): void {
   round.stageCleared = false;
 }
 
-/** After a step or an unlock: pending unlocks first, then a cleared stage, then levels. */
+/** After a step: victory first, then a cleared stage, then levels. */
 function reward(game: Game, events: GameEvent[]): void {
-  if (game.round.pendingUnlocks > 0 && lockedWeapons(game).length) {
-    show(game, "unlock");
-    return;
-  }
-  game.round.pendingUnlocks = 0;
   if (game.round.won) {
     game.bestTime = Math.max(game.bestTime, game.round.time);
     show(game, "won");
@@ -156,28 +140,9 @@ function reward(game: Game, events: GameEvent[]): void {
   levelUp(game, events);
 }
 
-function unlock(game: Game, index: number): GameEvent[] {
-  const id = lockedWeapons(game)[index];
-  if (!id) return [];
-  const { round } = game;
-  game.unlocked.push(id);
-  round.available.push(id);
-  if (round.weapons.length < MAX_WEAPONS) addWeapon(round, id);
-  round.pendingUnlocks--;
-  const events: GameEvent[] = [{ type: "unlock", id }];
-  reward(game, events);
-  return events;
-}
-
-/** A card or number key: a starting weapon, an unlock or a level-up choice. */
-export function choose(game: Game, index: number, seed = 0): GameEvent[] {
+/** A card or number key: a level-up choice. */
+export function choose(game: Game, index: number): GameEvent[] {
   if (locked(game)) return [];
-  if (game.screen === "arm") {
-    const weapon = WEAPON_IDS[index];
-    if (weapon && game.unlocked.includes(weapon)) newRound(game, weapon, seed);
-    return [];
-  }
-  if (game.screen === "unlock") return unlock(game, index);
   const id = game.round.offered[index];
   if (game.screen !== "pick" || !id) return [];
   applyChoice(game.round, id);

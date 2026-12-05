@@ -3,10 +3,10 @@ import { applyChoice, applyUpgrade, describeChoice, offerUpgrades, UPGRADES, upg
 import { quietRound } from "../helpers";
 
 describe("upgrades", () => {
-  it("are the nine from the specification with their highest steps", () => {
+  it("are the ten from the specifications with their highest steps", () => {
     expect(UPGRADES.map((u) => [u.name, u.maxStep])).toEqual([
       ["SNABBARE SKOTT", 6], ["FLER SKOTT", 5], ["STARKARE SKOTT", 6], ["GENOMSKOTT", 4], ["SKÖLDRING", 6],
-      ["STÖTVÅG", 4], ["RAKETSKOR", 4], ["MAGNET", 4], ["EXTRA LIV", 5],
+      ["STÖTVÅG", 4], ["RAKETSKOR", 4], ["MAGNET", 4], ["EXTRA LIV", 5], ["KRAFTSKÖLD", 3],
     ]);
   });
   it("offers three different ones", () => {
@@ -29,7 +29,7 @@ describe("upgrades", () => {
   it.each([
     ["rate", "shotDelay", 0.7 * 0.82], ["multi", "shotsPerVolley", 2], ["power", "damage", 1.25],
     ["pierce", "pierce", 1], ["orbit", "orbs", 1], ["nova", "blastStep", 1],
-    ["speed", "speed", 95 * 1.13], ["magnet", "pickupReach", 67.5],
+    ["speed", "speed", 95 * 1.13], ["magnet", "pickupReach", 67.5], ["shield", "shield", 1],
   ] as const)("%s changes %s", (id, field, value) => {
     const r = quietRound();
     applyUpgrade(r, id);

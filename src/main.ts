@@ -3,10 +3,9 @@ import { soundFor } from "./audio/limiter";
 import { createMusic } from "./audio/music";
 import { songFor } from "./audio/songs";
 import { createSounds } from "./audio/sounds";
-import { WEAPON_IDS } from "./game/arms";
 import type { GameEvent } from "./game/events";
 import { createMonster } from "./game/monsters";
-import { advance, choose, chooseHero, createGame, lockedWeapons, pause, pickPower, resume, showSplash, start, swap, toTitle } from "./game/screens";
+import { advance, choose, chooseHero, createGame, pause, pickPower, resume, showSplash, start, swap, toTitle } from "./game/screens";
 import { createControls } from "./input/controls";
 import type { Command } from "./input/movement";
 import { draw } from "./render/draw";
@@ -14,7 +13,7 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
-import { testPowers, testStage, wantsAllWeapons } from "./storage/testmode";
+import { testPowers, testStage } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -27,14 +26,13 @@ function browserStore(): Store | null {
   }
 }
 
-const allWeapons = wantsAllWeapons(location.search, import.meta.env.DEV);
 const startStage = testStage(location.search, import.meta.env.DEV);
 const startPowers = testPowers(location.search, import.meta.env.DEV);
-const testing = allWeapons || startStage !== null || startPowers !== null;
+const testing = startStage !== null || startPowers !== null;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
-const game = createGame(save.bestTime, allWeapons ? WEAPON_IDS : save.unlocked, save.hero);
+const game = createGame(save.bestTime, save.hero);
 showSplash(game);
 const sounds = createSounds(save.soundOn);
 const music = createMusic(sounds.context);
@@ -56,9 +54,8 @@ function handle(events: GameEvent[]) {
   for (const event of events) {
     const name = soundFor(event);
     if (name) sounds.play(name);
-    if (event.type === "gameOver" || event.type === "unlock" || event.type === "victory") {
+    if (event.type === "gameOver" || event.type === "victory") {
       save.bestTime = game.bestTime;
-      save.unlocked = [...game.unlocked];
       writeSave(store, save);
     }
   }
@@ -127,7 +124,7 @@ function run(command: Command) {
     save.hero = game.hero;
     writeSave(store, save);
   } else {
-    handle(choose(game, command.choose, newSeed()));
+    handle(choose(game, command.choose));
   }
   if (game.round !== previous) newRoundStarted();
   else if (wasCleared && game.screen === "play") announceStage();
@@ -138,9 +135,8 @@ const controls = createControls(canvas, {
   screen: () => game.screen,
   view: () => view,
   cardCount: () => {
-    if (game.screen === "arm") return WEAPON_IDS.length;
     if (game.screen === "play" || game.screen === "cleared") return game.round.powers.length;
-    return game.screen === "unlock" ? lockedWeapons(game).length : game.round.offered.length;
+    return game.round.offered.length;
   },
   command: run,
   gesture: () => sounds.unlock(),

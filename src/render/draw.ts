@@ -1,23 +1,20 @@
-import { ARMS, WEAPON_IDS, type WeaponId } from "../game/arms";
-import { lockedWeapons, type Game } from "../game/screens";
+import type { Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
 import { ARSENAL, CRYSTALS, INPUT_DELAY, INTRO, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { POWER_NAMES, powerOfStage } from "../game/powers";
 import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
-import { HERO_STATS, SHIELD } from "../game/tuning";
+import { HERO_STATS } from "../game/tuning";
 import { STICK, type Stick } from "../input/movement";
 import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
 import { EFFECT, type Effects } from "./effects";
 import { glow } from "./glow";
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
-import { lockIcon, weaponIcon } from "./icons";
-import { mix } from "./pixelart";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { cardRects, gridRects, heroButton, heroRects, powerRects, swapButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { cardRects, heroButton, heroRects, powerRects, swapButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -564,11 +561,6 @@ function splash(g: G, view: View) {
   studioText(g, "presents", x, y + 42, 2, STUDIO.mist);
 }
 
-const HERO_TRAITS: Record<Hero, readonly [string, string, string]> = {
-  astro: ["SKÖLD", "stoppar en träff", `var ${SHIELD.recharge}:e sekund`],
-  nova: ["MAGNET", "drar in kristaller", "från långt håll"],
-};
-
 /** One measure of a figure, as a bar against the better of the two. */
 function measure(g: G, r: Rect, y: number, label: string, value: number, most: number, colour: string) {
   text(g, label, r.x + 10, y + 7, 11, C.stone, "left");
@@ -594,16 +586,12 @@ function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number)
     text(g, HERO_NAMES[id], middle, r.y + 75, 16, chosen ? C.cream : C.stone);
     measure(g, r, r.y + 83, "LIV", HERO_STATS[id].health, best("health"), C.coral);
     measure(g, r, r.y + 97, "FART", HERO_STATS[id].speed, best("speed"), C.teal);
-    const [name, first, second] = HERO_TRAITS[id];
-    text(g, name, middle, r.y + 123, 14, HERO_LIGHT[id]);
-    text(g, first, middle, r.y + 136, 11, C.cream);
-    text(g, second, middle, r.y + 148, 11, C.cream);
   });
 }
 
-/** Dutch's shield: a thin ring while ready, a bright bubble while working. */
+/** The shield: a thin ring while ready, a bright bubble while working. */
 function shield(g: G, round: Round) {
-  if (round.hero !== "astro" || (round.shieldWait > 0 && round.shieldTime <= 0)) return;
+  if (!round.player.shield || (round.shieldWait > 0 && round.shieldTime <= 0)) return;
   const { x, y } = round.player;
   const working = round.shieldTime > 0;
   if (working) glow(g, x, y, 44, "#7ff6ff", 0.7);
@@ -624,10 +612,10 @@ function title(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   neon(g, "SWARM ZONE", x, y - 80, 40, C.gold, "#ff2f9a");
   heroCards(g, game, view, sprites, time);
   g.globalAlpha = 0.8 + 0.2 * Math.sin(time * 3);
-  neon(g, "TRYCK FÖR ATT STARTA", x, y + 112, 18, C.cream, "#14b8c8");
+  neon(g, "TRYCK FÖR ATT STARTA", x, y + 91, 18, C.cream, "#14b8c8");
   g.globalAlpha = 1;
-  text(g, "Dra med tummen eller styr med WASD", x, y + 129, 12, C.cream);
-  text(g, `Du skjuter automatiskt · ${STAGES.count} banor`, x, y + 143, 12, C.pink);
+  text(g, "Dra med tummen eller styr med WASD", x, y + 113, 12, C.cream);
+  text(g, `Du skjuter automatiskt · ${STAGES.count} banor`, x, y + 129, 12, C.pink);
 }
 
 function upgradeCards(g: G, game: Game, view: View) {
@@ -651,83 +639,6 @@ function upgradeCards(g: G, game: Game, view: View) {
 }
 
 const frame = (g: G, r: Rect, colour: string) => panel(g, r, colour, colour !== C.deep);
-
-/** A line that is squeezed rather than let out of its card, whatever font the device has. */
-function fitted(g: G, value: string, x: number, y: number, size: number, colour: string, width: number, align: CanvasTextAlign) {
-  g.font = `bold ${size}px Consolas, "Courier New", monospace`;
-  const measured = g.measureText(value).width;
-  text(g, value, x, y, measured > width ? Math.floor((size * width) / measured) : size, colour, align);
-}
-
-/** The round plate behind a weapon's picture, or behind the padlock. */
-function badge(g: G, id: WeaponId, x: number, y: number, open: boolean) {
-  const colour = open ? C[ARMS[id].colour] : C.stone;
-  if (open) glow(g, x, y, 34, colour, 0.4);
-  circle(g, x, y, 22, "#140a30", true);
-  circle(g, x, y, 22, open ? colour : "#3b3366", false);
-  if (open) weaponIcon(g, id, x, y, colour);
-  else lockIcon(g, x, y - 3, "#6d6896");
-}
-
-function weaponCard(g: G, r: Rect, id: WeaponId, open: boolean, marked: boolean, wide: boolean) {
-  const { name, text: description, colour } = ARMS[id];
-  const tint = open ? C[colour] : C.stone;
-  g.beginPath();
-  g.roundRect(r.x, r.y, r.w, r.h, 12);
-  const fill = g.createLinearGradient(r.x, 0, r.x + r.w, 0);
-  fill.addColorStop(0, open ? mix(C[colour], "#1a1040", marked ? 0.62 : 0.8) : "#17122f");
-  fill.addColorStop(1, open ? "#1a1040" : "#120e26");
-  g.fillStyle = fill;
-  g.fill();
-  g.strokeStyle = open ? C[colour] : "#2f2856";
-  g.globalAlpha = open && !marked ? 0.65 : 1;
-  g.lineWidth = marked ? 3 : 1.5;
-  g.stroke();
-  g.globalAlpha = 1;
-  const detail = open ? description : "Låst";
-  const light = open ? C.cream : "#6d6896";
-  if (wide) {
-    const middle = r.x + r.w / 2;
-    badge(g, id, middle, r.y + 30, open);
-    fitted(g, name, middle, r.y + 70, 15, tint, r.w - 16, "center");
-    fitted(g, detail, middle, r.y + 86, 10, light, r.w - 16, "center");
-  } else {
-    const left = r.x + 66;
-    badge(g, id, r.x + 34, r.y + r.h / 2, open);
-    fitted(g, name, left, r.y + r.h / 2 - 3, 18, tint, r.w - 80, "left");
-    fitted(g, detail, left, r.y + r.h / 2 + 17, 12, light, r.w - 78, "left");
-  }
-  if (marked) {
-    const w = 50;
-    const x = r.x + r.w - w - 10;
-    g.beginPath();
-    g.roundRect(x, r.y - 7, w, 15, 7);
-    g.fillStyle = C[colour];
-    g.fill();
-    g.fillStyle = "#140a30";
-    g.font = 'bold 10px Consolas, "Courier New", monospace';
-    g.textAlign = "center";
-    g.fillText("VALD", x + w / 2, r.y + 4);
-  }
-}
-
-/** Starting weapon (all six, locked ones dimmed) or the unlock after a boss (locked ones only). */
-function weaponCards(g: G, game: Game, view: View) {
-  const unlocking = game.screen === "unlock";
-  const ids = unlocking ? lockedWeapons(game) : WEAPON_IDS;
-  const cards = gridRects(view, ids.length);
-  const top = cards[0]?.y ?? view.height / 2;
-  const x = view.width / 2;
-  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.9)");
-  neon(g, unlocking ? "NYTT VAPEN!" : "VÄLJ VAPEN", x, top - 40, 28, C.cream, "#ff2f9a");
-  const count = `${game.unlocked.length} av ${WEAPON_IDS.length} upplåsta`;
-  const hint = game.unlocked.length < WEAPON_IDS.length ? `${count}, besegra bossar för fler` : "Alla vapen upplåsta";
-  fitted(g, unlocking ? "Välj ett att låsa upp" : hint, x, top - 17, 12, C.teal, view.width - 24, "center");
-  const wide = view.width > view.height;
-  ids.forEach((id, i) => {
-    weaponCard(g, cards[i]!, id, unlocking || game.unlocked.includes(id), !unlocking && id === game.lastWeapon, wide);
-  });
-}
 
 function pauseScreen(g: G, view: View) {
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.8)");
@@ -816,10 +727,6 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     }
     return;
   }
-  if (game.screen === "arm") {
-    weaponCards(g, game, view);
-    return;
-  }
   if (game.screen === "play") damageGlow(g, view, effects.glow);
   if (game.screen === "play") heartPointer(g, scene);
   hud(g, scene);
@@ -830,8 +737,6 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     drawSwapButton(g, game, view);
   } else if (game.screen === "pick") {
     upgradeCards(g, game, view);
-  } else if (game.screen === "unlock") {
-    weaponCards(g, game, view);
   } else if (game.screen === "pause") {
     pauseScreen(g, view);
     drawSoundButton(g, view, soundOn, true);

@@ -9,13 +9,13 @@ export type Hero = (typeof HEROES)[number];
 
 export const HERO_NAMES: Record<Hero, string> = { astro: "DUTCH", nova: "RIPLEY" };
 
-/** All harm to the player comes through here. Dutch's shield may stop it; true if it got through. */
+/** All harm to the player comes through here. A shield may stop it; true if it got through. */
 export function hurtPlayer(round: Round, amount: number, events: GameEvent[]): boolean {
-  if (round.hero === "astro") {
+  if (round.player.shield) {
     if (round.shieldTime > 0) return false;
     if (round.shieldWait <= 0) {
       round.shieldTime = SHIELD.active;
-      round.shieldWait = SHIELD.recharge;
+      round.shieldWait = SHIELD.recharge - SHIELD.lessPerStep * (round.player.shield - 1);
       events.push({ type: "shield" });
       return false;
     }

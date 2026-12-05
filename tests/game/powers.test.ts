@@ -42,7 +42,7 @@ const sturdyBoss = (r: Round) => {
   return boss;
 };
 function clearedGame(stage: number, ...powers: Round["powers"]) {
-  const game = createGame(0, ["shot", "rocket", "laser", "lightning", "saw", "mine"]);
+  const game = createGame(0);
   game.screen = "play";
   game.round = field(...powers);
   game.round.stage = stage;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadSave, parseSave, SAVE_KEY, writeSave } from "../../src/storage/save";
 
-const defaults = { version: 2, bestTime: 0, soundOn: true, musicOn: true, unlocked: ["shot"], hero: "astro" };
+const defaults = { version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro" };
 
 function memory() {
   const data = new Map<string, string>();
@@ -30,18 +30,14 @@ describe("saved data", () => {
   it("keeps the values of a version 1 record", () => {
     expect(parseSave('{"version":1,"bestTime":44,"soundOn":false}')).toEqual({ ...defaults, bestTime: 44, soundOn: false });
   });
-  it.each([
-    ['["laser","laser","nuke",5]', ["shot", "laser"]],
-    ['"laser"', ["shot"]],
-    ["[]", ["shot"]],
-  ])("cleans the unlocked list %s", (list, expected) => {
-    expect(parseSave(`{"version":2,"unlocked":${list}}`).unlocked).toEqual(expected);
+  it("ignores the list of unlocked weapons that older saves carry", () => {
+    expect(parseSave('{"version":2,"unlocked":["shot","saw"],"bestTime":9}')).toEqual({ ...defaults, bestTime: 9 });
   });
   it("writes under one key and reads back", () => {
     const store = memory();
-    writeSave(store, { version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"], hero: "nova" });
+    writeSave(store, { version: 2, bestTime: 75.5, soundOn: false, musicOn: false, hero: "nova" });
     expect([...store.data.keys()]).toEqual([SAVE_KEY]);
-    expect(loadSave(store)).toEqual({ version: 2, bestTime: 75.5, soundOn: false, musicOn: false, unlocked: ["shot", "saw"], hero: "nova" });
+    expect(loadSave(store)).toEqual({ version: 2, bestTime: 75.5, soundOn: false, musicOn: false, hero: "nova" });
   });
   it("plays on without usable storage", () => {
     expect(loadSave(broken)).toEqual(defaults);

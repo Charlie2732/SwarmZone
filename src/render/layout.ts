@@ -41,7 +41,7 @@ export function cardRects(view: View, count: number): Rect[] {
 
 /** The two figures on the title screen. */
 export function heroRects(view: View): Rect[] {
-  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 62, w: 136, h: 154 }));
+  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 58, w: 136, h: 112 }));
 }
 
 /** "Change figure" on the result screens. */
@@ -56,25 +56,6 @@ export function powerRects(view: View, count: number): Rect[] {
   const w = Math.min(104, (view.width - 24 - gap * (count - 1)) / count);
   const left = view.width / 2 - (w * count + gap * (count - 1)) / 2;
   return Array.from({ length: count }, (_, i) => ({ x: left + i * (w + gap), y: view.height / 2 + 100, w, h: 52 }));
-}
-
-/** Weapon cards: a column in portrait, rows of three in landscape. */
-export function gridRects(view: View, count: number): Rect[] {
-  const wide = view.width > view.height;
-  const gap = 10;
-  const columns = wide ? Math.min(3, count) : 1;
-  const rows = Math.ceil(count / columns);
-  const w = wide ? Math.min(200, (view.width - 60) / 3) : Math.min(310, view.width - 40);
-  const h = wide ? 96 : Math.min(70, (view.height - 150) / rows - gap);
-  const total = rows * h + (rows - 1) * gap;
-  const top = Math.max(110, view.height / 2 - total / 2 + 30);
-  const left = view.width / 2 - (columns * w + (columns - 1) * gap) / 2;
-  return Array.from({ length: count }, (_, i) => ({
-    x: left + (i % columns) * (w + gap),
-    y: top + Math.floor(i / columns) * (h + gap),
-    w,
-    h,
-  }));
 }
 
 export const contains = (r: Rect, p: Vector): boolean => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
@@ -103,10 +84,8 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
     case "play":
       if (cards > 1 && contains(swapButton(view), p)) return "swap";
       return contains(pauseButton(view), p) ? "pause" : "steer";
-    case "arm":
-    case "unlock":
     case "pick": {
-      const rects = screen === "pick" ? cardRects(view, cards) : gridRects(view, cards);
+      const rects = cardRects(view, cards);
       const index = rects.findIndex((r) => contains(r, p));
       return index < 0 ? null : { choose: index };
     }

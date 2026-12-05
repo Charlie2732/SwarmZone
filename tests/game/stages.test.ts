@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../src/game/events";
 import { createMonster, updateSpawning } from "../../src/game/monsters";
-import { advance, choose, createGame, start, type Game } from "../../src/game/screens";
+import { advance, createGame, start, type Game } from "../../src/game/screens";
 import type { Round } from "../../src/game/state";
 import { damageMonster } from "../../src/game/weapons";
-import { WEAPON_IDS } from "../../src/game/arms";
 import { addMonster, DT, quietRound, STILL, VIEW } from "../helpers";
 
 function killBoss(r: Round, events: GameEvent[] = []) {
@@ -63,13 +62,9 @@ describe("bosses", () => {
 
 describe("victory", () => {
   const wait = (g: Game, s: number) => advance(g, STILL, VIEW, s);
-  function finalBoss(unlocked = [...WEAPON_IDS]) {
-    const g = createGame(0, unlocked);
+  function finalBoss() {
+    const g = createGame(0);
     start(g, 1);
-    if (g.screen === "arm") {
-      wait(g, 0.6);
-      choose(g, 0, 1);
-    }
     g.round.spawnTimer = 1e9;
     g.round.stage = 10;
     g.round.time = 900;
@@ -82,14 +77,6 @@ describe("victory", () => {
     expect(g.screen).toBe("won");
     expect(g.bestTime).toBeGreaterThan(900);
   });
-  it("comes after the weapon unlock", () => {
-    const g = finalBoss(["shot"]);
-    wait(g, DT);
-    expect(g.screen).toBe("unlock");
-    wait(g, 0.6);
-    choose(g, 0);
-    expect(g.screen).toBe("won");
-  });
   it("is not given to a dead astronaut", () => {
     const g = finalBoss();
     g.round.player.health = 0;
@@ -101,9 +88,6 @@ describe("victory", () => {
     wait(g, DT);
     wait(g, 0.6);
     start(g, 2);
-    expect(g.screen).toBe("arm");
-    wait(g, 0.6);
-    start(g, 3);
     expect(g.round).toMatchObject({ stage: 1, won: false });
   });
 });

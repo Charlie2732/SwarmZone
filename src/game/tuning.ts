@@ -74,14 +74,14 @@ export const ATTACKS = {
   fire: { every: 0.45, life: 6, radius: 17, damage: 20 },
 };
 
-/** What sets the figures apart. Weapons and damage are the same. */
+/** What sets the figures apart: he stands more, she is faster. */
 export const HERO_STATS = {
-  astro: { health: 130, speed: 90, pickupReach: 45 },
-  nova: { health: 95, speed: 115, pickupReach: 110 },
+  astro: { health: 130, speed: 90 },
+  nova: { health: 100, speed: 115 },
 };
 
-/** Dutch's shield: seconds of protection once a hit is stopped, and seconds until the next. */
-export const SHIELD = { active: 1.5, recharge: 15 };
+/** The shield card: seconds of protection once a hit is stopped, and seconds until the next. */
+export const SHIELD = { active: 1.5, recharge: 15, lessPerStep: 3 };
 
 /** Seconds into a stage, how far off it appears, how close to pick up, share of full health. */
 export const HEART = { after: 40, distance: 130, reach: 22, heals: 0.5 };

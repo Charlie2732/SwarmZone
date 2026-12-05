@@ -49,7 +49,7 @@ describe("heart", () => {
     expect(r.player.health).toBe(100);
   });
   it("comes again in the next stage", () => {
-    const game = createGame(0, ["shot", "rocket", "laser", "lightning", "saw", "mine"]);
+    const game = createGame(0);
     game.screen = "play";
     game.round = until(100);
     game.round.crystalsNeeded = 1000;

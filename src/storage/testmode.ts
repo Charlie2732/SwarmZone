@@ -16,6 +16,3 @@ export function testPowers(search: string, development: boolean): PowerId[] | nu
   return id ? [id] : null;
 }
 
-/** `?allavapen` unlocks every weapon for trying them out. Only on the development server. */
-export const wantsAllWeapons = (search: string, development: boolean): boolean =>
-  development && new URLSearchParams(search).has("allavapen");

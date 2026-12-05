@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { songFor } from "../../src/audio/songs";
 import { dropCrystal } from "../../src/game/crystals";
-import { advance, choose, createGame, start, type Game } from "../../src/game/screens";
+import { advance, createGame, start, type Game } from "../../src/game/screens";
 import { damageMonster } from "../../src/game/weapons";
 import { commandForKey } from "../../src/input/movement";
 import { commandForTap, viewFor } from "../../src/render/layout";
 import { addMonster, DT, quietRound, STILL, VIEW } from "../helpers";
 
 /** A round in play whose boss has just been hit fatally. */
-function bossJustKilled(unlocked: Game["unlocked"] = ["shot", "rocket", "laser", "lightning", "saw", "mine"]): Game {
-  const game = createGame(0, unlocked);
+function bossJustKilled(): Game {
+  const game = createGame(0);
   game.screen = "play";
   game.round = quietRound();
   game.round.crystalsNeeded = 1000;
@@ -46,14 +46,6 @@ describe("stage cleared", () => {
     expect(game.round).toBe(round);
     frame(game);
     expect(game.screen).toBe("pick");
-  });
-  it("comes after the weapon unlock", () => {
-    const game = bossJustKilled(["shot"]);
-    frame(game);
-    expect(game.screen).toBe("unlock");
-    game.screenTime = 1;
-    choose(game, 0);
-    expect(game.screen).toBe("cleared");
   });
   it("is not shown to a dead astronaut", () => {
     const game = bossJustKilled();

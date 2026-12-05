@@ -34,8 +34,6 @@ describe("screens", () => {
   });
   it("ends the round at zero health and keeps the best time", () => {
     const g = playing();
-    // past the shield of the default figure
-    g.round.shieldWait = 9;
     g.round.time = 50;
     g.round.player.health = 0.01;
     addMonster(g.round, "blob", 0, 0);
@@ -108,6 +106,8 @@ describe("level up", () => {
     const g = playing();
     for (const u of UPGRADES) g.round.upgradeSteps[u.id] = u.maxStep;
     g.round.weapons[0]!.step = 5;
+    // no further weapons to be had either
+    g.round.available = ["shot"];
     g.round.player.health = 3;
     g.round.crystalProgress = 5;
     wait(g, DT);

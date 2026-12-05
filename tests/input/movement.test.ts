@@ -32,14 +32,9 @@ describe("keys to commands", () => {
     ["play", "p", "pause"], ["play", "escape", "pause"], ["play", "m", "mute"], ["play", "enter", null],
     ["pause", "p", "resume"], ["pause", "escape", "resume"], ["pause", " ", "resume"], ["pause", "m", "mute"],
     ["over", "enter", "start"], ["over", "p", null], ["pick", "enter", null],
-    ["won", "enter", "start"], ["won", "m", null], ["arm", "enter", "start"], ["arm", " ", "start"], ["unlock", "enter", null],
+    ["won", "enter", "start"], ["won", "m", null],
   ] as const)("%s + %j", (screen, key, command) => {
     expect(commandForKey(screen, key)).toEqual(command);
-  });
-  it("chooses weapons with number keys", () => {
-    expect(commandForKey("arm", "6")).toEqual({ choose: 5 });
-    expect(commandForKey("unlock", "5")).toEqual({ choose: 4 });
-    expect(commandForKey("arm", "7")).toBeNull();
   });
   it("chooses upgrades with 1 to 3", () => {
     expect(commandForKey("pick", "2")).toEqual({ choose: 1 });

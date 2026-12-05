@@ -29,6 +29,8 @@ export interface Player {
   orbs: number;
   blastStep: number;
   pickupReach: number;
+  /** Steps of the shield card; none, no shield. */
+  shield: number;
   facing: 1 | -1;
   /** Seconds left of being slowed by ice. */
   slowed: number;
@@ -169,8 +171,6 @@ export interface Round {
   weapons: Weapon[];
   /** Unlocked weapons, which may be offered during the round. */
   available: WeaponId[];
-  /** Defeated bosses that have not yet given their unlock. */
-  pendingUnlocks: number;
   shots: Shot[];
   rockets: Rocket[];
   blades: Blade[];
@@ -228,14 +228,14 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
       pierce: 0,
       orbs: 0,
       blastStep: 0,
-      pickupReach: stats.pickupReach,
+      pickupReach: PLAYER.pickupReach,
+      shield: 0,
       facing: 1,
       slowed: 0,
     },
     monsters: [],
     weapons: [{ id: weapon, step: 1, timer: 0 }],
     available: [...available],
-    pendingUnlocks: 0,
     shots: [],
     rockets: [],
     blades: [],

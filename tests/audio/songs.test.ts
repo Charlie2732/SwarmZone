@@ -21,7 +21,7 @@ describe("songs", () => {
 
 describe("which song", () => {
   it("plays the action song on the menus and during play", () => {
-    for (const screen of ["title", "arm", "play", "pick", "unlock"] as const) expect(songFor(screen, false)).toBe("action");
+    for (const screen of ["title", "play", "pick"] as const) expect(songFor(screen, false)).toBe("action");
   });
   it("changes to the synthwave tune after the first stage", () => {
     expect(songFor("play", false, 1)).toBe("action");

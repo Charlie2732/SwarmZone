@@ -1,4 +1,3 @@
-import type { WeaponId } from "./arms";
 import type { MonsterKind } from "./state";
 import type { ChoiceId } from "./upgrades";
 
@@ -16,7 +15,6 @@ export type GameEvent =
   | { type: "damaged"; amount: number }
   | { type: "level"; level: number }
   | { type: "upgrade"; id: ChoiceId }
-  | { type: "unlock"; id: WeaponId }
   | ({ type: "rocket" } & Point)
   | ({ type: "explosion"; radius: number } & Point)
   | ({ type: "laser"; toX: number; toY: number; width: number } & Point)

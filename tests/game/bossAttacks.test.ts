@@ -107,7 +107,7 @@ describe("boss attacks", () => {
     expect(damage(8)).toBeGreaterThan(damage(4));
   });
   it("are cleared away with the stage", () => {
-    const game = createGame(0, ["shot", "rocket", "laser", "lightning", "saw", "mine"]);
+    const game = createGame(0);
     game.screen = "play";
     const { r, boss } = fight(3);
     game.round = r;

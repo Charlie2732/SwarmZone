@@ -36,7 +36,7 @@ export const SOUND_NAMES = Object.keys(SOUND_RULES) as SoundName[];
 export function soundFor(event: GameEvent): SoundName | null {
   // a boss has its own sound when it dies
   if (event.type === "kill" && event.kind === "boss") return null;
-  if (event.type === "unlock" || event.type === "stage") return "level";
+  if (event.type === "stage") return "level";
   return event.type;
 }
 

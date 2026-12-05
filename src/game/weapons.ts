@@ -12,7 +12,6 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
     dropCrystal(round, m.x, m.y, m.crystalValue);
     return;
   }
-  round.pendingUnlocks++;
   for (let i = 0; i < BOSS.crystals; i++) {
     const x = m.x + (random(round.rng) - 0.5) * BOSS.spread;
     const y = m.y + (random(round.rng) - 0.5) * BOSS.spread;
