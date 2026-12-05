@@ -1,7 +1,7 @@
 /** All balance numbers in one place. Starting values come from prototype/index.html. */
 export const PLAYER = { health: 100, speed: 95, shotDelay: 0.7, shotsPerVolley: 1, damage: 0.75, pickupReach: 45 };
 
-export const LEVELS = { firstNeed: 5, growth: 1.15, extra: 3 };
+export const LEVELS = { firstNeed: 5, growth: 1.1, extra: 3 };
 
 export const MONSTERS = {
   blob: { health: 1.6, speed: 34, radius: 11, contactDamage: 12, crystalValue: 1, pushBack: 4 },
