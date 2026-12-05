@@ -11,9 +11,12 @@ const VISOR = ramp("#2f8ff0");
 /** What differs between the two figures. */
 const PINK_SUIT = ramp("#ff86c8");
 const HAIR = ramp("#8a3fd0");
+/** The colours earned at level three. */
+const GOLD_SUIT = ramp("#ffc42e");
+const TEAL_SUIT = ramp("#2fd8c0");
 
-function astronaut(frame: number, girl = false): Grid {
-  const suit = girl ? PINK_SUIT : SUIT;
+function astronaut(frame: number, girl = false, earned = false): Grid {
+  const suit = earned ? (girl ? TEAL_SUIT : GOLD_SUIT) : girl ? PINK_SUIT : SUIT;
   const trim = girl ? "#fdf8e8" : "#ff5fa8";
   const g = blank(18, 21);
   const stride = frame ? 1 : 0;
@@ -169,6 +172,8 @@ const tiers = (own: string, make: (colour: string, frame: number) => Grid): Grid
 export const ART = {
   astronaut: frames((f) => astronaut(f)),
   nova: frames((f) => astronaut(f, true)),
+  goldAstronaut: frames((f) => astronaut(f, false, true)),
+  tealNova: frames((f) => astronaut(f, true, true)),
   blob: tiers("#63e06a", blob),
   tank: tiers("#8a5cf0", tank),
   bat: tiers("#ff6fc4", bat),

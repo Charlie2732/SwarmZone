@@ -34,4 +34,5 @@ export type GameEvent =
   | { type: "ice" }
   | { type: "flame" }
   | { type: "shield" }
+  | { type: "super" }
   | { type: "gameOver" };

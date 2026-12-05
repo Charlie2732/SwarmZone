@@ -1,4 +1,5 @@
 import type { GameEvent } from "./events";
+import { startSuper } from "./mastery";
 import type { Round } from "./state";
 import { SHIELD } from "./tuning";
 
@@ -11,6 +12,8 @@ export const HERO_NAMES: Record<Hero, string> = { astro: "DUTCH", nova: "RIPLEY"
 
 /** All harm to the player comes through here. A shield may stop it; true if it got through. */
 export function hurtPlayer(round: Round, amount: number, events: GameEvent[]): boolean {
+  // Dutch cannot be touched while his strength works; Ripley's only stops the hit that starts it
+  if (round.hero === "astro" && round.superTime > 0) return false;
   if (round.player.shield) {
     if (round.shieldTime > 0) return false;
     if (round.shieldWait <= 0) {
@@ -20,6 +23,7 @@ export function hurtPlayer(round: Round, amount: number, events: GameEvent[]): b
       return false;
     }
   }
+  if (startSuper(round, events)) return false;
   round.player.health -= amount;
   events.push({ type: "damaged", amount });
   return true;

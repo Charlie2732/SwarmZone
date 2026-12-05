@@ -83,6 +83,13 @@ export const HERO_STATS = {
 /** The shield card: seconds of protection once a hit is stopped, and seconds until the next. */
 export const SHIELD = { active: 1.5, recharge: 15, lessPerStep: 3 };
 
+/** Levels kept by a figure: experience earned, rewards, and the strength of the highest level. */
+export const MASTERY = {
+  perKill: 1, perBoss: 50, step: 40,
+  health: 5, speed: 0.05,
+  superTime: 4, superRecharge: 35, rush: 1.7, zapReach: 45, zapEvery: 0.3, zapDamage: 2,
+};
+
 /** Seconds into a stage, how far off it appears, how close to pick up, share of full health. */
 export const HEART = { after: 40, distance: 130, reach: 22, heals: 0.5 };
 

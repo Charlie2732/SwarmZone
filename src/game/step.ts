@@ -3,6 +3,7 @@ import { updateBosses } from "./bossAttacks";
 import { collectCrystals } from "./crystals";
 import { updateHeart } from "./heart";
 import { updateShield } from "./heroes";
+import { pace, updateSuper } from "./mastery";
 import type { GameEvent } from "./events";
 import { moveMonsters, updateSpawning } from "./monsters";
 import { movePlayer } from "./player";
@@ -14,7 +15,7 @@ import { moveShots, updateBlast, updateOrbs } from "./weapons";
 export function step(round: Round, move: Vector, view: View, dt: number): GameEvent[] {
   const events: GameEvent[] = [];
   round.time += dt;
-  movePlayer(round.player, move, dt);
+  movePlayer(round.player, move, dt, pace(round));
   updateSpawning(round, view, dt, events);
   updateWeapons(round, dt, events);
   moveShots(round, dt, events);
@@ -29,5 +30,6 @@ export function step(round: Round, move: Vector, view: View, dt: number): GameEv
   collectCrystals(round, dt, events);
   updateHeart(round, events);
   updateShield(round, dt);
+  updateSuper(round, dt, events);
   return events;
 }

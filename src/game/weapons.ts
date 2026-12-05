@@ -18,6 +18,7 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
     dropCrystal(round, x, y, BOSS.crystalValue);
   }
   round.player.health = Math.min(round.player.maxHealth, round.player.health + BOSS.heal);
+  round.bossKills++;
   events.push({ type: "bossDefeated", x: m.x, y: m.y });
   const power = powerOfStage(round.stage);
   if (power) gainPower(round, power);

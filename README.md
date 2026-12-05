@@ -19,7 +19,7 @@ npm run build   # static files in dist/
 Sound effects and music have separate buttons (M and N).
 
 On the development server, add `?bana=5` to the address to
-start at stage 5 with its boss after 15 seconds. `?kraft=alla`, `is`, `slag` or `eld` starts with boss weapons, a tough astronaut and a boss soon.
+start at stage 5 with its boss after 15 seconds. `?niva=10` plays both figures at that level, `?kraft=alla`, `is`, `slag` or `eld` starts with boss weapons, a tough astronaut and a boss soon.
 Nothing is saved then.
 
 Specifications and plans: `specs/`. `prototype/` is the original sketch.

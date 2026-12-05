@@ -44,11 +44,20 @@ export function cardRects(view: View, count: number): Rect[] {
 
 /** The two figures on the title screen. */
 export function heroRects(view: View): Rect[] {
-  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 58, w: 136, h: 112 }));
+  return [-142, 6].map((dx) => ({ x: view.width / 2 + dx, y: view.height / 2 - 58, w: 136, h: 134 }));
 }
 
 /** "Change figure" on the result screens. */
 export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: view.height / 2 + 112, w: 160, h: 36 });
+
+/** Opens the guide, top left on the title. */
+export const guideButton: Rect = { x: 10, y: 10, w: 84, h: 36 };
+
+/** Along the bottom of the guide. */
+export function guideButtons(view: View): { previous: Rect; back: Rect; next: Rect } {
+  const [previous, back, next] = [-158, -51, 56].map((dx) => ({ x: view.width / 2 + dx, y: view.height - 52, w: 102, h: 40 }));
+  return { previous: previous!, back: back!, next: next! };
+}
 
 /** Switches boss weapon during play, under the right thumb. */
 export const swapButton = (view: View): Rect => ({ x: view.width - 78, y: view.height - 78, w: 66, h: 66 });
@@ -71,7 +80,14 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
   switch (screen) {
     case "splash":
       return null;
+    case "guide": {
+      const { previous, back, next } = guideButtons(view);
+      if (contains(back, p)) return "title";
+      if (contains(previous, p)) return { page: -1 };
+      return contains(next, p) ? { page: 1 } : null;
+    }
     case "title": {
+      if (contains(guideButton, p)) return "guide";
       const hero = heroRects(view).findIndex((r) => contains(r, p));
       return hero < 0 ? "start" : { hero };
     }

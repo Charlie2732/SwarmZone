@@ -1,0 +1,85 @@
+/** What the guide says. Lines are short enough for a narrow phone. */
+import { BOSS, CRYSTALS, MASTERY, STAGES } from "./tuning";
+
+export interface GuidePage {
+  title: string;
+  lines: readonly string[];
+}
+
+export const GUIDE: readonly GuidePage[] = [
+  {
+    title: "SÅ SPELAR DU",
+    lines: [
+      "Mobil: dra med tummen",
+      "Dator: piltangenter eller WASD",
+      "",
+      "Du skjuter automatiskt.",
+      "Du behöver bara styra!",
+      "",
+      "Rör monstren dig tappar du liv.",
+      "Röda stapeln högst upp är ditt liv.",
+      "",
+      "Paus: knappen uppe till höger (P)",
+    ],
+  },
+  {
+    title: "KRISTALLER OCH VAPEN",
+    lines: [
+      "Döda monster tappar kristaller.",
+      "Spring över dem för att samla.",
+      `De försvinner efter ${CRYSTALS.lifetime} sekunder.`,
+      "",
+      "När blå stapeln är full",
+      "går du upp i nivå.",
+      "Då väljer du ett av tre kort:",
+      "nytt vapen eller uppgradering.",
+      "",
+      "Du kan ha högst fyra vapen.",
+    ],
+  },
+  {
+    title: "BANOR OCH BOSSAR",
+    lines: [
+      `Spelet har ${STAGES.count} banor.`,
+      `Efter ${BOSS.after} sekunder kommer bossen.`,
+      "Besegra den för att klara banan.",
+      "",
+      "Varje bana är svårare än den förra.",
+      "Gult utropstecken: bossen anfaller!",
+      "",
+      "Ett hjärta kommer en gång per bana,",
+      "och läker halva livet.",
+      "En pil visar vägen till det.",
+    ],
+  },
+  {
+    title: "BOSSKRAFTER",
+    lines: [
+      "Vissa bossar ger dig sin kraft:",
+      "",
+      "Bana 3: ISVAPEN fryser monster",
+      "Bana 6: MARKSLAG slår undan allt",
+      "Bana 8: ELDVAPEN sätter eld",
+      "",
+      "En kraft i taget är igång.",
+      "Byt med BYT-knappen (E).",
+      "",
+      "Vissa bossar har en svaghet. Hitta den!",
+    ],
+  },
+  {
+    title: "DUTCH OCH RIPLEY",
+    lines: [
+      "Dutch tål mer. Ripley är snabbare.",
+      "Figuren du spelar får erfarenhet",
+      "och går upp till nivå 10.",
+      "",
+      `Nivå 2: +${MASTERY.health} liv`,
+      "Nivå 3: ny dräktfärg",
+      "Nivå 5: gratis kort i början",
+      `Nivå 7: +${MASTERY.speed * 100} % fart`,
+      "Nivå 10: Dutch blir odödlig en stund,",
+      "Ripley rusar med blixtar",
+    ],
+  },
+];

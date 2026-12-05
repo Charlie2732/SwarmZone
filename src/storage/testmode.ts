@@ -1,3 +1,4 @@
+import { LEVEL_CAP } from "../game/mastery";
 import { POWER_IDS, type PowerId } from "../game/powers";
 import { STAGES } from "../game/tuning";
 
@@ -5,6 +6,12 @@ import { STAGES } from "../game/tuning";
 export function testStage(search: string, development: boolean): number | null {
   const stage = Number(new URLSearchParams(search).get("bana"));
   return development && Number.isInteger(stage) && stage >= 1 && stage <= STAGES.count ? stage : null;
+}
+
+/** `?niva=N` plays both figures at level N. Only on the development server. */
+export function testLevel(search: string, development: boolean): number | null {
+  const level = Number(new URLSearchParams(search).get("niva"));
+  return development && Number.isInteger(level) && level >= 1 && level <= LEVEL_CAP ? level : null;
 }
 
 /** `?kraft=is`, `slag`, `eld` or `alla` starts with that power. Only on the development server. */

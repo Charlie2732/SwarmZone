@@ -154,6 +154,12 @@ export interface Round {
   rng: Rng;
   time: number;
   kills: number;
+  bossKills: number;
+  /** The figure's own level, and its strength: seconds left of it, until it can work again, until the next shock. */
+  mastery: number;
+  superTime: number;
+  superWait: number;
+  zapWait: number;
   level: number;
   crystalProgress: number;
   crystalsNeeded: number;
@@ -206,6 +212,11 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     rng: createRng(seed),
     time: 0,
     kills: 0,
+    bossKills: 0,
+    mastery: 1,
+    superTime: 0,
+    superWait: 0,
+    zapWait: 0,
     level: 1,
     crystalProgress: 0,
     crystalsNeeded: LEVELS.firstNeed,

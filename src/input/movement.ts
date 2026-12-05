@@ -45,7 +45,7 @@ export function movementFrom(keys: ReadonlySet<string>, stick: Stick | null): Ve
   return length > 1 ? { x: x / length, y: y / length } : { x, y };
 }
 
-export type Command = "start" | "title" | "pause" | "resume" | "mute" | "music" | "swap" | { power: number } | { choose: number } | { hero: number };
+export type Command = "start" | "title" | "pause" | "resume" | "mute" | "music" | "swap" | "guide" | { page: number } | { power: number } | { choose: number } | { hero: number };
 
 export function commandForKey(screen: Screen, key: string): Command | null {
   const confirm = key === "enter" || key === " ";
@@ -61,6 +61,12 @@ export function commandForKey(screen: Screen, key: string): Command | null {
   if ((screen === "over" || screen === "won") && key === "f") return "title";
   if (screen === "play" && key === "e") return "swap";
   if (screen === "cleared" && ["1", "2", "3"].includes(key)) return { power: Number(key) - 1 };
+  if (screen === "title" && key === "g") return "guide";
+  if (screen === "guide") {
+    if (key === "escape") return "title";
+    if (key === "arrowleft") return { page: -1 };
+    return key === "arrowright" || confirm ? { page: 1 } : null;
+  }
   switch (screen) {
     case "splash":
       return null;

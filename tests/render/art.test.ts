@@ -34,7 +34,7 @@ describe("pixel art", () => {
 
 describe("figures", () => {
   const all: [string, Grid[]][] = [
-    ["astronaut", ART.astronaut], ["nova", ART.nova],
+    ["astronaut", ART.astronaut], ["nova", ART.nova], ["gold astronaut", ART.goldAstronaut], ["teal nova", ART.tealNova],
     ...(["blob", "tank", "bat"] as const).flatMap((kind) => ART[kind].map((frames, i): [string, Grid[]] => [`${kind} tier ${i}`, frames])),
     ...ART.bosses.map((frames, i): [string, Grid[]] => [`boss ${i + 1}`, frames]),
   ];

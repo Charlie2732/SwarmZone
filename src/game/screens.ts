@@ -1,6 +1,8 @@
 import { WEAPON_IDS } from "./arms";
 import { levelDue, takeLevel } from "./crystals";
 import type { GameEvent } from "./events";
+import { GUIDE } from "./guide";
+import { applyMastery, levelOf, noExperience, xpFor, type Experience } from "./mastery";
 import { nextPower } from "./powers";
 import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
@@ -8,7 +10,7 @@ import { step } from "./step";
 import { HEART, INPUT_DELAY, INTRO, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "splash" | "title" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
+export type Screen = "splash" | "title" | "guide" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
 
 export interface Game {
   screen: Screen;
@@ -19,10 +21,20 @@ export interface Game {
   bestTime: number;
   round: Round;
   hero: Hero;
+  /** The page of the guide being read. */
+  page: number;
+  xp: Experience;
+  /** Experience the last round gave, and the level held before it. */
+  gained: number;
+  levelBefore: number;
 }
 
-export const createGame = (bestTime: number, hero: Hero = "astro"): Game => ({
+export const createGame = (bestTime: number, hero: Hero = "astro", xp: Experience = noExperience()): Game => ({
   hero,
+  page: 0,
+  xp: { ...xp },
+  gained: 0,
+  levelBefore: 1,
   screen: "title",
   screenTime: 0,
   titleFade: 0,
@@ -48,10 +60,20 @@ export function chooseHero(game: Game, index: number): void {
 
 /** Back from a result screen, to change figure. */
 export function toTitle(game: Game): void {
-  if ((game.screen !== "over" && game.screen !== "won") || locked(game)) return;
+  if ((game.screen !== "over" && game.screen !== "won" && game.screen !== "guide") || locked(game)) return;
   // a second tap on the same spot must not start a round
   game.titleFade = INPUT_DELAY;
   show(game, "title");
+}
+
+export function openGuide(game: Game): void {
+  if (game.screen !== "title" || game.screenTime < game.titleFade) return;
+  game.page = 0;
+  show(game, "guide");
+}
+
+export function turnPage(game: Game, by: number): void {
+  if (game.screen === "guide" && !locked(game)) game.page = Math.min(GUIDE.length - 1, Math.max(0, game.page + by));
 }
 
 const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
@@ -59,7 +81,26 @@ const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
 function newRound(game: Game, seed: number): void {
   // every weapon can turn up from the crystals
   game.round = createRound(seed, "shot", WEAPON_IDS, game.hero);
+  const level = levelOf(game.xp[game.hero]);
+  applyMastery(game.round, level);
   show(game, "play");
+  if (level >= 5) {
+    // a card for free before the first monster
+    game.round.offered = offerUpgrades(game.round);
+    if (game.round.offered.length) show(game, "pick");
+  }
+}
+
+/** The round is over: keeps the best time and gives the figure its experience. */
+function finish(game: Game, screen: "over" | "won"): void {
+  const { hero } = game.round;
+  game.bestTime = Math.max(game.bestTime, game.round.time);
+  game.gained = xpFor(game.round);
+  if (hero) {
+    game.levelBefore = levelOf(game.xp[hero]);
+    game.xp[hero] += game.gained;
+  }
+  show(game, screen);
 }
 
 /** From the title or result screen, or on from a cleared stage. */
@@ -121,6 +162,7 @@ function clearField(round: Round): void {
   round.heartAt = round.time + HEART.after;
   round.player.slowed = 0;
   round.shieldTime = 0;
+  round.superTime = 0;
   round.spawnTimer = SWARM.firstInterval;
   round.stageCleared = false;
 }
@@ -128,8 +170,7 @@ function clearField(round: Round): void {
 /** After a step: victory first, then a cleared stage, then levels. */
 function reward(game: Game, events: GameEvent[]): void {
   if (game.round.won) {
-    game.bestTime = Math.max(game.bestTime, game.round.time);
-    show(game, "won");
+    finish(game, "won");
     return;
   }
   if (game.round.stageCleared) {
@@ -161,8 +202,7 @@ export function advance(game: Game, move: Vector, view: View, dt: number): GameE
   const events = step(round, move, view, dt);
   if (round.player.health <= 0) {
     round.player.health = 0;
-    game.bestTime = Math.max(game.bestTime, round.time);
-    show(game, "over");
+    finish(game, "over");
     events.push({ type: "gameOver" });
   } else {
     reward(game, events);

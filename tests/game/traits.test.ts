@@ -79,6 +79,6 @@ describe("looks and cards", () => {
     expect(a!.x).toBeGreaterThanOrEqual(0);
     expect(b!.x + b!.w).toBeLessThanOrEqual(view.width);
     expect(a!.x + a!.w).toBeLessThan(b!.x);
-    expect(a!.y + a!.h).toBeLessThanOrEqual(view.height / 2 + 60);
+    expect(a!.y + a!.h).toBeLessThanOrEqual(view.height / 2 + 76);
   });
 });

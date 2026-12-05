@@ -1,4 +1,5 @@
 import { HEROES, type Hero } from "../game/heroes";
+import { noExperience, type Experience } from "../game/mastery";
 
 export const SAVE_KEY = "swarm-zone:save";
 
@@ -8,11 +9,12 @@ export interface SaveData {
   soundOn: boolean;
   musicOn: boolean;
   hero: Hero;
+  xp: Experience;
 }
 
 export type Store = Pick<Storage, "getItem" | "setItem">;
 
-const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro" });
+const defaults = (): SaveData => ({ version: 2, bestTime: 0, soundOn: true, musicOn: true, hero: "astro", xp: noExperience() });
 
 /** Saved text is untrusted: every field is checked and falls back to its default. */
 export function parseSave(text: string | null): SaveData {
@@ -31,6 +33,11 @@ export function parseSave(text: string | null): SaveData {
   if (typeof soundOn === "boolean") save.soundOn = soundOn;
   if (typeof musicOn === "boolean") save.musicOn = musicOn;
   save.hero = HEROES.find((hero) => hero === record.hero) ?? save.hero;
+  const xp = record.xp as Record<string, unknown> | null | undefined;
+  for (const hero of HEROES) {
+    const earned = xp?.[hero];
+    if (typeof earned === "number" && Number.isInteger(earned) && earned >= 0) save.xp[hero] = earned;
+  }
   return save;
 }
 

@@ -6,6 +6,8 @@ import { orbPosition } from "../game/weapons";
 import { POWER_NAMES, powerOfStage } from "../game/powers";
 import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
 import { HERO_STATS } from "../game/tuning";
+import { GUIDE } from "../game/guide";
+import { LEVEL_CAP, levelOf, rewardAt, statsAt, xpToReach } from "../game/mastery";
 import { STICK, type Stick } from "../input/movement";
 import { BOSS_COLOURS } from "./art";
 import { createBackground } from "./background";
@@ -14,7 +16,7 @@ import { glow } from "./glow";
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { cardRects, heroButton, heroRects, powerRects, swapButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -299,7 +301,7 @@ function orbs(g: G, round: Round) {
 
 function astronaut(g: G, scene: Scene, sprites: Sprites) {
   const { player, time } = scene.game.round;
-  const image = sprites.heroes[scene.game.hero][scene.moving ? frameAt(time, 2, 8) : frameAt(scene.clock, 2, 1.5)]!;
+  const image = suit(sprites, scene.game.hero, scene.game.round.mastery)[scene.moving ? frameAt(time, 2, 8) : frameAt(scene.clock, 2, 1.5)]!;
   const float = Math.sin(scene.clock * 3) * 1.2;
   glow(g, player.x, player.y, 34, HERO_LIGHT[scene.game.hero], 0.28);
   g.save();
@@ -335,9 +337,10 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   sky ??= createBackground();
   const camera = { x: player.x - shake.x, y: player.y - shake.y };
   // the title screen drifts slowly through space
-  if (game.screen === "title") camera.x += scene.clock * 20;
-  sky(g, view, camera, themeFor(game.screen === "title" ? 1 : round.stage), scene.clock);
-  if (game.screen === "title") return;
+  const menu = game.screen === "title" || game.screen === "guide";
+  if (menu) camera.x += scene.clock * 20;
+  sky(g, view, camera, themeFor(menu ? 1 : round.stage), scene.clock);
+  if (menu) return;
   g.save();
   g.translate(view.width / 2 - player.x + shake.x, view.height / 2 - player.y + shake.y);
   crystals(g, round, scene.clock);
@@ -350,6 +353,7 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   drawAfflictions(g, round, scene.clock);
   drawBolts(g, round, scene.clock);
   shield(g, round);
+  strength(g, round, scene.clock);
   beams(g, effects);
   rocketsAndBlades(g, round, scene.clock);
   shots(g, round);
@@ -561,6 +565,47 @@ function splash(g: G, view: View) {
   studioText(g, "presents", x, y + 42, 2, STUDIO.mist);
 }
 
+const suit = (sprites: Sprites, id: Hero, level: number) => (level >= 3 ? sprites.veterans : sprites.heroes)[id];
+
+/** What the round gave the figure, and what a new level brings. */
+function experience(g: G, game: Game, view: View) {
+  const { hero } = game.round;
+  if (!hero) return;
+  const x = view.width / 2;
+  const y = view.height / 2;
+  const level = levelOf(game.xp[hero]);
+  text(g, `+${game.gained} erfarenhet · ${HERO_NAMES[hero]} nivå ${level}`, x, y + 62, 13, C.gold);
+  if (level <= game.levelBefore) return;
+  const rewards: string[] = [];
+  for (let n = game.levelBefore + 1; n <= level; n++) {
+    const reward = rewardAt(hero, n);
+    if (reward) rewards.push(reward);
+  }
+  neon(g, "NY NIVÅ!", x, y - 118, 22, C.gold, "#ff2f9a");
+  rewards.slice(-2).forEach((reward, i) => text(g, `Nytt: ${reward}`, x, y + 166 + i * 14, 12, C.cream));
+}
+
+/** The strength of the highest level: a golden bubble, or crackling arcs around the rush. */
+function strength(g: G, round: Round, time: number) {
+  if (round.superTime <= 0) return;
+  const { x, y } = round.player;
+  const dutch = round.hero === "astro";
+  glow(g, x, y, 62, dutch ? "#ffd24a" : "#5ff0ff", 0.75);
+  g.strokeStyle = dutch ? "#fff0a8" : "#d8fdff";
+  g.lineWidth = dutch ? 4 : 2;
+  g.beginPath();
+  if (dutch) g.arc(x, y, 28 + Math.sin(time * 12) * 2, 0, Math.PI * 2);
+  else {
+    for (let i = 0; i <= 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + time * 7;
+      const r = i % 2 ? 40 + Math.sin(time * 31 + i) * 7 : 22;
+      if (i) g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      else g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+  }
+  g.stroke();
+}
+
 /** One measure of a figure, as a bar against the better of the two. */
 function measure(g: G, r: Rect, y: number, label: string, value: number, most: number, colour: string) {
   text(g, label, r.x + 10, y + 7, 11, C.stone, "left");
@@ -570,13 +615,15 @@ function measure(g: G, r: Rect, y: number, label: string, value: number, most: n
 
 /** The two figures to choose between, with what sets them apart. */
 function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number) {
-  const best = (pick: "health" | "speed") => Math.max(...HEROES.map((id) => HERO_STATS[id][pick]));
+  const stats = (id: Hero) => statsAt(levelOf(game.xp[id]), HERO_STATS[id]);
+  const best = (pick: "health" | "speed") => Math.round(Math.max(...HEROES.map((id) => stats(id)[pick])));
   heroRects(view).forEach((r, i) => {
     const id = HEROES[i]!;
     const chosen = id === game.hero;
     const middle = r.x + r.w / 2;
     panel(g, r, chosen ? HERO_LIGHT[id] : "#3b3366", chosen);
-    const image = sprites.heroes[id][chosen ? frameAt(time, 2, 3) : 0]!;
+    const level = levelOf(game.xp[id]);
+    const image = suit(sprites, id, level)[chosen ? frameAt(time, 2, 3) : 0]!;
     const float = chosen ? Math.sin(time * 2.6) * 2 : 0;
     if (chosen) glow(g, middle, r.y + 30, 38, HERO_LIGHT[id], 0.45);
     g.imageSmoothingEnabled = false;
@@ -584,8 +631,11 @@ function heroCards(g: G, game: Game, view: View, sprites: Sprites, time: number)
     g.drawImage(image, middle - image.width * 1.25, r.y + 3 + float, image.width * 2.5, image.height * 2.5);
     g.globalAlpha = 1;
     text(g, HERO_NAMES[id], middle, r.y + 75, 16, chosen ? C.cream : C.stone);
-    measure(g, r, r.y + 83, "LIV", HERO_STATS[id].health, best("health"), C.coral);
-    measure(g, r, r.y + 97, "FART", HERO_STATS[id].speed, best("speed"), C.teal);
+    measure(g, r, r.y + 83, "LIV", stats(id).health, best("health"), C.coral);
+    measure(g, r, r.y + 97, "FART", Math.round(stats(id).speed), best("speed"), C.teal);
+    text(g, level === LEVEL_CAP ? "NIVÅ 10 · MAX" : `NIVÅ ${level}`, middle, r.y + 120, 12, C.gold);
+    const done = level === LEVEL_CAP ? 1 : (game.xp[id] - xpToReach(level)) / (xpToReach(level + 1) - xpToReach(level));
+    bar(g, r.x + 10, r.y + 124, r.w - 20, 4, done, C.gold, C.gold);
   });
 }
 
@@ -612,10 +662,10 @@ function title(g: G, game: Game, view: View, sprites: Sprites, time: number) {
   neon(g, "SWARMZONE", x, y - 80, 40, C.gold, "#ff2f9a");
   heroCards(g, game, view, sprites, time);
   g.globalAlpha = 0.8 + 0.2 * Math.sin(time * 3);
-  neon(g, "TRYCK FÖR ATT STARTA", x, y + 91, 18, C.cream, "#14b8c8");
+  neon(g, "TRYCK FÖR ATT STARTA", x, y + 99, 18, C.cream, "#14b8c8");
   g.globalAlpha = 1;
-  text(g, "Dra med tummen eller styr med WASD", x, y + 113, 12, C.cream);
-  text(g, `Du skjuter automatiskt · ${STAGES.count} banor`, x, y + 129, 12, C.pink);
+  text(g, "Dra med tummen eller styr med WASD", x, y + 117, 12, C.cream);
+  text(g, `Du skjuter automatiskt · ${STAGES.count} banor`, x, y + 132, 12, C.pink);
 }
 
 function upgradeCards(g: G, game: Game, view: View) {
@@ -624,7 +674,7 @@ function upgradeCards(g: G, game: Game, view: View) {
   const wide = view.width > view.height;
   const cards = cardRects(view, round.offered.length);
   const top = cards[0]?.y ?? view.height / 2;
-  neon(g, "NY NIVÅ!", view.width / 2, top - 46, 32, C.cream, "#ff2f9a");
+  neon(g, game.round.time === 0 ? "STARTBONUS" : "NY NIVÅ!", view.width / 2, top - 46, 32, C.cream, "#ff2f9a");
   text(g, "Välj en uppgradering", view.width / 2, top - 20, 14, C.cream);
   round.offered.forEach((id, i) => {
     const choice = describeChoice(round, id);
@@ -639,6 +689,33 @@ function upgradeCards(g: G, game: Game, view: View) {
 }
 
 const frame = (g: G, r: Rect, colour: string) => panel(g, r, colour, colour !== C.deep);
+
+function guideEntry(g: G) {
+  const r = guideButton;
+  panel(g, r, C.teal, false);
+  text(g, "? GUIDE", r.x + r.w / 2, r.y + 23, 14, C.cream);
+}
+
+function guideScreen(g: G, game: Game, view: View) {
+  const x = view.width / 2;
+  const page = GUIDE[game.page]!;
+  // centred on tall screens, from the top on low ones
+  const top = Math.max(0, (view.height - 360) / 2 - 20);
+  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.86)");
+  neon(g, page.title, x, top + 44, 23, C.gold, "#ff2f9a");
+  text(g, `Sida ${game.page + 1} av ${GUIDE.length}`, x, top + 66, 11, C.stone);
+  page.lines.forEach((line, i) => text(g, line, x, top + 96 + i * 21, 13, C.cream));
+  const { previous, back, next } = guideButtons(view);
+  const button = (r: Rect, label: string, colour: string, on: boolean) => {
+    g.globalAlpha = on ? 1 : 0.35;
+    panel(g, r, colour, false);
+    text(g, label, r.x + r.w / 2, r.y + 25, 14, C.cream);
+    g.globalAlpha = 1;
+  };
+  button(previous, "‹ FÖRRA", C.teal, game.page > 0);
+  button(back, "TILLBAKA", C.pink, true);
+  button(next, "NÄSTA ›", C.teal, game.page < GUIDE.length - 1);
+}
 
 function pauseScreen(g: G, view: View) {
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.8)");
@@ -656,6 +733,7 @@ function gameOver(g: G, game: Game, view: View) {
   text(g, `Rekord ${clock(game.bestTime)}`, x, y + 36, 16, C.gold);
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
+  experience(g, game, view);
 }
 
 function changeHero(g: G, view: View) {
@@ -674,6 +752,7 @@ function victory(g: G, game: Game, view: View) {
   text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 32, 16, C.cream);
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
+  experience(g, game, view);
 }
 
 /** After a boss: the next world already shows behind the card. */
@@ -713,8 +792,13 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     return;
   }
   world(g, scene, sprites);
+  if (game.screen === "guide") {
+    guideScreen(g, game, view);
+    return;
+  }
   if (game.screen === "title") {
     title(g, game, view, sprites, scene.clock);
+    guideEntry(g);
     drawSoundButton(g, view, soundOn, true, true);
     drawMusicButton(g, view, musicOn, true, true);
     box(g, 0, view.height - 33, view.width, 33, "rgba(13,11,26,.9)");
