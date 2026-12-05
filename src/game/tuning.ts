@@ -143,6 +143,9 @@ export const CRYSTALS = { max: 300, pullSpeed: 240, collectDistance: 12, lifetim
 
 export const FLASH_TIME = 0.08;
 
+/** Seconds the third figure takes to step out of the dark when unlocked. */
+export const REVEAL = 1.6;
+
 /** Taps and keys are ignored this long after the upgrade and result screens appear. */
 export const INPUT_DELAY = 0.5;
 

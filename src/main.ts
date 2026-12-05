@@ -66,7 +66,8 @@ resize();
 function handle(events: GameEvent[]) {
   applyEvents(effects, events, Math.random);
   for (const event of events) {
-    const name = soundFor(event);
+    // the fanfare of the unlock waits until the figure is shown
+    const name = event.type === "unlocked" ? null : soundFor(event);
     if (name) sounds.play(name);
   }
   // awards and the unlock are kept at once, so that closing the page loses nothing
@@ -129,6 +130,10 @@ function run(command: Command) {
     writeSave(store, save);
   } else if (command === "start") {
     start(game, newSeed());
+    if (game.hero !== save.hero) {
+      save.hero = game.hero;
+      writeSave(store, save);
+    }
   } else if (command === "title") {
     toTitle(game);
   } else if (command === "guide") {
@@ -173,6 +178,7 @@ let shown = game.screen;
 function followScreen() {
   if (game.screen === shown) return;
   shown = game.screen;
+  if (shown === "unlock") sounds.play("unlocked");
   controls.release();
 }
 

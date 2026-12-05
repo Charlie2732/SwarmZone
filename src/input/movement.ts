@@ -64,6 +64,7 @@ export function commandForKey(screen: Screen, key: string): Command | null {
   if (screen === "cleared" && ["1", "2", "3"].includes(key)) return { power: Number(key) - 1 };
   if (screen === "title" && key === "g") return "guide";
   if (screen === "title" && key === "u") return "awards";
+  if (screen === "unlock") return key === "escape" ? "title" : confirm ? "start" : null;
   if (screen === "awards") return key === "escape" || confirm ? "title" : null;
   if (screen === "guide") {
     if (key === "escape") return "title";

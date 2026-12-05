@@ -5,7 +5,7 @@ import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { POWER_NAMES, powerOfStage } from "../game/powers";
 import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
-import { HERO_STATS } from "../game/tuning";
+import { HERO_STATS, REVEAL } from "../game/tuning";
 import { GUIDE } from "../game/guide";
 import { AWARD_IDS, AWARDS } from "../game/awards";
 import { LEVEL_CAP, levelOf, rewardAt, statsAt, xpToReach } from "../game/mastery";
@@ -19,7 +19,7 @@ import { drawChunks, drawLights, drawMuzzle, drawPuffs, drawShadows, drawSplats,
 import { drawFires, drawHostiles, drawWarnings } from "./hazards";
 import { drawAfflictions, drawBolts, POWER_COLOURS, powerIcon } from "./powers";
 import { pixels, textWidth } from "./pixelfont";
-import { awardsButton, cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
+import { awardsButton, unlockButtons, cardRects, heroButton, heroRects, powerRects, swapButton, guideButton, guideButtons, fullscreenButton, musicButton, pauseButton, soundButton, type Rect } from "./layout";
 import { COLOURS as C, type Sprites } from "./sprites";
 import { frameAt, themeFor } from "./themes";
 
@@ -620,7 +620,7 @@ function splash(g: G, view: View) {
 const suit = (sprites: Sprites, id: Hero, level: number) => (level >= 3 ? sprites.veterans : sprites.heroes)[id];
 
 /** What the round gave the figure, and what a new level brings. */
-function experience(g: G, game: Game, view: View) {
+function experience(g: G, game: Game, view: View, levelY = -118, rewardY = 166) {
   const { hero } = game.round;
   if (!hero) return;
   const x = view.width / 2;
@@ -633,8 +633,8 @@ function experience(g: G, game: Game, view: View) {
     const reward = rewardAt(hero, n);
     if (reward) rewards.push(reward);
   }
-  neon(g, "NY NIVÅ!", x, y - 118, 22, C.gold, "#ff2f9a");
-  rewards.slice(-2).forEach((reward, i) => text(g, `Nytt: ${reward}`, x, y + 166 + i * 14, 12, C.cream));
+  neon(g, "NY NIVÅ!", x, y + levelY, levelY > 0 ? 15 : 22, C.gold, "#ff2f9a");
+  rewards.slice(-2).forEach((reward, i) => text(g, `Nytt: ${reward}`, x, y + rewardY + i * 14, 12, C.cream));
 }
 
 /** The strength of the highest level: a golden bubble, or crackling arcs around the rush. */
@@ -810,11 +810,6 @@ function gameOver(g: G, game: Game, view: View) {
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
   experience(g, game, view);
-  unlockedNote(g, game, view.width / 2, view.height / 2 - 142);
-}
-
-function unlockedNote(g: G, game: Game, x: number, y: number) {
-  if (game.unlockedNow) neon(g, "VEX ÄR UPPLÅST!", x, y, 22, "#d8ffb0", "#3f9a1a");
 }
 
 /** New awards, one under the other. */
@@ -858,18 +853,86 @@ function changeHero(g: G, view: View) {
   text(g, "BYT FIGUR", r.x + r.w / 2, r.y + 23, 15, C.cream);
 }
 
-function victory(g: G, game: Game, view: View) {
+const SPARKS = ["#ffd24a", "#ff6fd0", "#35f0d2", "#9bff4a", "#ff6b63"];
+
+/** Rockets of light that burst, one after another, in places that differ each time. */
+function fireworks(g: G, view: View, time: number) {
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 5; i++) {
+    const age = (time + i * 0.37) % 1.8;
+    const turn = Math.floor((time + i * 0.37) / 1.8);
+    const x = view.width * (0.1 + (((i * 0.37 + turn * 0.61) % 1) * 0.8));
+    const y = view.height * (0.08 + ((i * 0.53 + turn * 0.29) % 1) * 0.5);
+    const colour = SPARKS[(i + turn) % SPARKS.length]!;
+    const reach = 62 * (1 - (1 - age / 1.8) ** 3);
+    g.globalAlpha = Math.max(0, 1 - age / 1.5);
+    if (age < 0.5) glow(g, x, y, 46, colour, 0.5 - age);
+    g.fillStyle = colour;
+    for (let s = 0; s < 18; s++) {
+      const a = (s / 18) * Math.PI * 2 + turn;
+      const far = s % 2 ? reach : reach * 0.62;
+      g.fillRect(x + Math.cos(a) * far - 1.5, y + Math.sin(a) * far + age * age * 16 - 1.5, 3, 3);
+    }
+  }
+  g.restore();
+}
+
+/** The first time the game is cleared: the third figure steps out of the dark. */
+function unlockScreen(g: G, game: Game, view: View, sprites: Sprites, time: number) {
+  const x = view.width / 2;
+  box(g, 0, 0, view.width, view.height, "rgba(8,5,22,.92)");
+  const shown = Math.min(1, Math.max(0, (game.screenTime - REVEAL * 0.45) / (REVEAL * 0.55)));
+  const figure = sprites.heroes.vex[frameAt(time, 2, 2)]!;
+  // on a wide screen the words stand beside the figure, on a tall one below it
+  const wide = view.width > view.height;
+  const middle = wide ? x - 105 : x;
+  const words = wide ? x + 105 : x;
+  const room = view.height - (wide ? 62 + 66 : 66 + 150);
+  const size = Math.min(4.5, (wide ? 200 : view.width - 60) / figure.width, room / figure.height);
+  const w = figure.width * size;
+  const h = figure.height * size;
+  const top = 62 + (room - h) / 2;
+  if (shown > 0) fireworks(g, view, time);
+  glow(g, middle, top + h / 2, h * 0.85, "#9bff4a", 0.15 + 0.45 * shown);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sprites.vexShadow, middle - w / 2, top, w, h);
+  g.globalAlpha = shown;
+  g.drawImage(figure, middle - w / 2, top, w, h);
+  g.globalAlpha = 1;
+  // a flash as the colours arrive
+  if (shown > 0 && shown < 0.6) glow(g, middle, top + h / 2, h, "#f4ffe0", 0.6 - shown);
+  neon(g, "DU HAR LÅST UPP", x, 44, 24, C.cream, "#14b8c8");
+  if (shown < 1) return;
+  const { play, menu } = unlockButtons(view);
+  const name = wide ? view.height / 2 - 10 : play.y - 62;
+  neon(g, HERO_NAMES.vex, words, name, 38, "#d8ffb0", "#3f9a1a");
+  const { health, speed } = HERO_STATS.vex;
+  text(g, `${health} liv · ${speed} fart`, words, name + 26, 14, C.cream);
+  text(g, "Ögonstrålar och blixt", words, name + 48, 13, C.gold);
+  panel(g, play, "#9bff4a", true);
+  text(g, "SPELA SOM VEX", play.x + play.w / 2, play.y + 25, 14, C.cream);
+  panel(g, menu, C.pink, false);
+  text(g, "TILL MENYN", menu.x + menu.w / 2, menu.y + 25, 14, C.cream);
+}
+
+function victory(g: G, game: Game, view: View, time: number) {
   const x = view.width / 2;
   const y = view.height / 2;
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.86)");
-  neon(g, "DU VANN!", x, y - 70, 42, C.gold, "#ff2f9a");
-  text(g, `Alla ${STAGES.count} bossar besegrade`, x, y - 28, 17, C.teal);
-  text(g, `Tid ${clock(game.round.time)}`, x, y + 2, 19, C.cream);
-  text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 32, 16, C.cream);
+  fireworks(g, view, time);
+  neon(g, "GRATTIS!", x, y - 112, 44, C.gold, "#ff2f9a");
+  neon(g, "DU KLARADE SPELET!", x, y - 74, 23, C.cream, "#14b8c8");
+  text(g, `Alla ${STAGES.count} bossar besegrade`, x, y - 44, 15, C.teal);
+  text(g, `Tid ${clock(game.round.time)}`, x, y - 14, 19, C.cream);
+  text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 12, 15, C.cream);
+  experience(g, game, view, 40, game.unlockedNow ? 128 : 162);
+  if (game.unlockedNow) {
+    if (game.screenTime >= INPUT_DELAY) neon(g, "Tryck för att fortsätta", x, y + 100, 17, C.cream, "#14b8c8");
+    return;
+  }
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
   changeHero(g, view);
-  experience(g, game, view);
-  unlockedNote(g, game, x, y - 142);
 }
 
 /** After a boss: the next world already shows behind the card. */
@@ -958,7 +1021,9 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
   } else if (game.screen === "cleared") {
     cleared(g, game, view);
   } else if (game.screen === "won") {
-    victory(g, game, view);
+    victory(g, game, view, scene.clock);
+  } else if (game.screen === "unlock") {
+    unlockScreen(g, game, view, sprites, scene.clock);
   } else {
     gameOver(g, game, view);
   }

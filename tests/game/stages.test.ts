@@ -85,6 +85,7 @@ describe("victory", () => {
   });
   it("leads to a new round at stage one", () => {
     const g = finalBoss();
+    g.progress.vex = true;
     wait(g, DT);
     wait(g, 0.6);
     start(g, 2);

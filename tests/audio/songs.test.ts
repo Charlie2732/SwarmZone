@@ -9,7 +9,7 @@ describe("songs", () => {
     expect(frequency("A#4")).toBeCloseTo(466.16, 1);
   });
   it.each(Object.entries(SONGS))("%s has four voices of equal length with valid notes", (_, song) => {
-    expect(song.lead.length).toBe(song.once ? 64 : 128);
+    expect(song.lead.length).toBe(song === SONGS.defeat ? 64 : 128);
     for (const voice of [song.lead, song.harmony, song.bass]) {
       expect(voice).toHaveLength(song.lead.length);
       for (const token of voice) if (token !== "." && token !== "-") expect(frequency(token)).toBeGreaterThan(20);

@@ -178,24 +178,40 @@ const victory: Song = {
     "G5 - - - . . F5 . A5 - - - C6 - - .",
     "B5 . B5 . A5 . B5 . D6 - - - B5 - G5 .",
     "C6 - - - - - - - - - - - . . . .",
+    "E5 - G5 - C6 - - G5 A5 - C6 - F6 - - -",
+    "D6 - B5 - G5 - - B5 D6 - E6 - D6 - B5 -",
+    "C6 - A5 - F5 - A5 C6 D6 - B5 - G5 - B5 D6",
+    "E6 - - - C6 - G5 - C6 - - - - - . .",
   ),
   harmony: bars(
     ". . . . . . . . E4 G4 C5 E5 - . C5 .",
     "E5 - - - . . C5 . F5 - - - A5 - - .",
     "G5 . G5 . F5 . G5 . B5 - - - G5 - D5 .",
     "E5 - - - - - - - - - - - . . . .",
+    "C5 - E5 - G5 - - E5 F5 - A5 - C6 - - -",
+    "B5 - G5 - D5 - - G5 B5 - C6 - B5 - G5 -",
+    "A5 - F5 - C5 - F5 A5 B5 - G5 - D5 - G5 B5",
+    "C6 - - - G5 - E5 - G5 - - - - - . .",
   ),
   bass: bars(
     ". . . . . . . . C3 - - - C3 - G2 -",
     "C3 - - - . . F2 . F2 - - - F3 - - .",
     "G2 . G2 . G2 . G2 . G3 - - - G2 - - .",
     "C2 - - - - - - - - - - - . . . .",
+    "C3 - C3 - G2 - C3 - F2 - F2 - C3 - F2 -",
+    "G2 - G2 - D3 - G2 - G2 - G2 - D3 - G2 -",
+    "F2 - F2 - C3 - F2 - G2 - G2 - G2 - G2 -",
+    "C3 - - - G2 - - - C2 - - - - - . .",
   ),
   drums: bars(
     ". . . . . . . . k . k . s . k .",
     "k . . . . . k . k . s . k . . .",
     "s . s . s . s . k . . . s s s s",
     "k . . . . . . . . . . . . . . .",
+    "k . h . s . h . k . h . s . h .",
+    "k . h . s . h k k . h . s . h .",
+    "k . s . k . s . k k s . s s s s",
+    "k . . . k . . . k . . . . . . .",
   ),
 };
 
@@ -239,7 +255,7 @@ export type SongName = keyof typeof SONGS;
 
 export function songFor(screen: Screen, bossAlive: boolean, stage = 1): SongName | null {
   if (screen === "splash" || screen === "pause") return null;
-  if (screen === "won") return "victory";
+  if (screen === "won" || screen === "unlock") return "victory";
   if (screen === "over") return "defeat";
   const inRound = screen === "play" || screen === "pick" || screen === "cleared";
   if (!inRound) return "action";

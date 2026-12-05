@@ -57,6 +57,12 @@ export const heroButton = (view: View): Rect => ({ x: view.width / 2 - 80, y: vi
 /** Opens the guide, top left on the title. */
 export const guideButton: Rect = { x: 10, y: 10, w: 84, h: 36 };
 
+/** Along the bottom of the screen that shows the unlocked figure. */
+export function unlockButtons(view: View): { play: Rect; menu: Rect } {
+  const [play, menu] = [-165, 5].map((dx) => ({ x: view.width / 2 + dx, y: view.height - 52, w: 160, h: 40 }));
+  return { play: play!, menu: menu! };
+}
+
 /** Opens the awards, beside the guide. */
 export const awardsButton: Rect = { x: 102, y: 10, w: 84, h: 36 };
 
@@ -93,6 +99,11 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
       if (contains(back, p)) return "title";
       if (contains(previous, p)) return { page: -1 };
       return contains(next, p) ? { page: 1 } : null;
+    }
+    case "unlock": {
+      const { play, menu } = unlockButtons(view);
+      if (contains(play, p)) return "start";
+      return contains(menu, p) ? "title" : null;
     }
     case "awards":
       return contains(guideButtons(view).back, p) ? "title" : null;

@@ -8,10 +8,10 @@ import { nextPower } from "./powers";
 import { HEROES, type Hero } from "./heroes";
 import { createRound, type Round, type Vector, type View } from "./state";
 import { step } from "./step";
-import { HEART, INPUT_DELAY, INTRO, STAGE_BOMB, STAGES, SWARM } from "./tuning";
+import { HEART, INPUT_DELAY, INTRO, REVEAL, STAGE_BOMB, STAGES, SWARM } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "splash" | "title" | "guide" | "awards" | "play" | "pick" | "pause" | "cleared" | "over" | "won";
+export type Screen = "splash" | "title" | "guide" | "awards" | "play" | "pick" | "pause" | "cleared" | "over" | "won" | "unlock";
 
 export interface Game {
   screen: Screen;
@@ -69,7 +69,8 @@ export const turnHero = (game: Game, by: number): void => chooseHero(game, HEROE
 
 /** Back from a result screen, to change figure. */
 export function toTitle(game: Game): void {
-  if ((game.screen !== "over" && game.screen !== "won" && game.screen !== "guide" && game.screen !== "awards") || locked(game)) return;
+  if (revealFirst(game)) return;
+  if (!["over", "won", "guide", "awards", "unlock"].includes(game.screen) || locked(game)) return;
   // a second tap on the same spot must not start a round
   game.titleFade = INPUT_DELAY;
   show(game, "title");
@@ -89,7 +90,14 @@ export function turnPage(game: Game, by: number): void {
   if (game.screen === "guide" && !locked(game)) game.page = Math.min(GUIDE.length - 1, Math.max(0, game.page + by));
 }
 
-const locked = (game: Game): boolean => game.screenTime < INPUT_DELAY;
+const locked = (game: Game): boolean => game.screenTime < (game.screen === "unlock" ? REVEAL : INPUT_DELAY);
+
+/** Leaving the victory that unlocked the third figure goes by way of showing it. */
+function revealFirst(game: Game): boolean {
+  if (game.screen !== "won" || !game.unlockedNow || locked(game)) return false;
+  show(game, "unlock");
+  return true;
+}
 
 function newRound(game: Game, seed: number): void {
   game.unlockedNow = false;
@@ -124,6 +132,12 @@ function finish(game: Game, screen: "over" | "won", events: GameEvent[]): void {
 /** From the title or result screen, or on from a cleared stage. */
 export function start(game: Game, seed: number): void {
   if (game.screen === "title" ? game.screenTime < game.titleFade : locked(game)) return;
+  if (revealFirst(game)) return;
+  if (game.screen === "unlock") {
+    game.hero = "vex";
+    newRound(game, seed);
+    return;
+  }
   // levels earned from the cleared field follow on the first step
   if (game.screen === "cleared") show(game, "play");
   else if (game.screen === "title" || game.screen === "over" || game.screen === "won") newRound(game, seed);
