@@ -22,6 +22,9 @@ export type GameEvent =
   | { type: "lightning"; points: Point[] }
   | ({ type: "saw" } & Point)
   | ({ type: "mine" } & Point)
+  /** A puff of the flamethrower, and a shot of a drone. */
+  | ({ type: "torch"; angle: number; range: number; spread: number } & Point)
+  | ({ type: "zap"; toX: number; toY: number } & Point)
   | { type: "bombPlaced" }
   | { type: "detonated" }
   | ({ type: "blast"; radius: number; slam?: true } & Point)

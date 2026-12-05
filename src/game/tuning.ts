@@ -136,6 +136,8 @@ export const ARSENAL = {
   laser: { damage: 1.5, delay: 1.8, range: 300, width: 6, widthPerStep: 2 },
   lightning: { damage: 1.2, delay: 1.5, range: 240, jumps: 2, jumpRange: 100 },
   saw: { damage: 1.2, delay: 2.4, range: 220, speed: 220, outTime: 0.6, reach: 12 },
+  flame: { damage: 0.18, delay: 0.12, range: 150, rangePerStep: 15, spread: 0.5, push: 6 },
+  drone: { damage: 0.45, delay: 0.55, range: 190, orbit: 46, turnSpeed: 1.7 },
   mine: { damage: 2.5, delay: 2.2, delayPerStep: 0.2, armTime: 0.4, trigger: 14, radius: 50, radiusPerStep: 6, life: 20, max: 25 },
 };
 

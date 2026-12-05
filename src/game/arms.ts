@@ -1,4 +1,4 @@
-export const WEAPON_IDS = ["shot", "rocket", "laser", "lightning", "saw", "mine"] as const;
+export const WEAPON_IDS = ["shot", "rocket", "laser", "lightning", "saw", "mine", "flame", "drone"] as const;
 
 export type WeaponId = (typeof WEAPON_IDS)[number];
 
@@ -26,6 +26,8 @@ export const ARMS: Record<WeaponId, WeaponInfo> = {
   lightning: { name: "BLIXT", text: "Hoppar mellan monster", stepText: "Ett hopp till, mer skada", colour: "blue" },
   saw: { name: "SÅGKLINGA", text: "Flyger ut och vänder", stepText: "Mer skada, fler klingor", colour: "teal" },
   mine: { name: "MINOR", text: "Bomber du lämnar efter dig", stepText: "Större smäll, tätare", colour: "green" },
+  flame: { name: "ELDKASTARE", text: "Sprutar eld dit du går", stepText: "Längre låga, mer skada", colour: "coral" },
+  drone: { name: "DRÖNARE", text: "Liten robot som skjuter åt dig", stepText: "Mer skada", colour: "teal" },
 };
 
 export const MAX_WEAPONS = 4;

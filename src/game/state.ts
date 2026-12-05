@@ -32,6 +32,8 @@ export interface Player {
   /** Steps of the shield card; none, no shield. */
   shield: number;
   facing: 1 | -1;
+  /** The way last moved, a vector of length one. */
+  aim: Vector;
   /** Seconds left of being slowed by ice. */
   slowed: number;
 }
@@ -248,6 +250,7 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
       pickupReach: PLAYER.pickupReach,
       shield: 0,
       facing: 1,
+      aim: { x: 1, y: 0 },
       slowed: 0,
     },
     monsters: [],

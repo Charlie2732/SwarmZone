@@ -111,6 +111,8 @@ export function createSounds(initiallyOn: boolean) {
       tone("sawtooth", 520, 200, 0.18, 0.1, 0.15);
     },
     mine: () => tone("square", 190, 150, 0.08, 0.1),
+    torch: () => noise(1500, 500, 0.2, 0.09),
+    zap: () => tone("square", 1500, 700, 0.07, 0.07),
     bombPlaced: () => notes("triangle", [784, 988], 0.09, 0.14, 0.16),
     detonated: () => notes("sawtooth", [220, 165, 110, 82, 55], 0.07, 0.2, 0.24),
     windup: () => notes("square", [311, 415, 311, 415], 0.09, 0.1, 0.16),

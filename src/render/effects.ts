@@ -63,7 +63,17 @@ export interface Puff {
   life: number;
 }
 
+/** A tongue of fire on its way out of the flamethrower. */
+export interface Ember {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+}
+
 export interface Effects {
+  embers: Ember[];
   /** Seconds left of the flash and the word after the bomb of a stage. */
   boomTime: number;
   chunks: Chunk[];
@@ -87,9 +97,10 @@ export interface Effects {
   notices: { text: string; life: number }[];
 }
 
-export const EFFECT = { boomTime: 0.9, chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5, noticeTime: 3.5, maxNotices: 3 };
+export const EFFECT = { boomTime: 0.9, chunkTime: 0.55, maxChunks: 150, splatTime: 5, maxSplats: 40, puffTime: 0.4, maxPuffs: 14, stride: 16, maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5, noticeTime: 3.5, maxNotices: 3, emberTime: 0.4, maxEmbers: 320, embersPerPuff: 22 };
 
 export const createEffects = (): Effects => ({
+  embers: [],
   boomTime: 0,
   chunks: [],
   splats: [],
@@ -200,6 +211,18 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         fx.notices.push({ text: e.type === "award" ? `★ ${AWARDS[e.id].name}` : "VEX ÄR UPPLÅST!", life: EFFECT.noticeTime });
         newest(fx.notices, EFFECT.maxNotices);
         break;
+      case "torch":
+        for (let i = 0; i < EFFECT.embersPerPuff; i++) {
+          const angle = e.angle + (rand() * 2 - 1) * e.spread;
+          const speed = (e.range / EFFECT.emberTime) * (0.3 + rand() * 0.7);
+          const late = rand() * 0.1;
+          fx.embers.push({ x: e.x + Math.cos(angle) * 12, y: e.y + Math.sin(angle) * 12, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: EFFECT.emberTime - late });
+        }
+        newest(fx.embers, EFFECT.maxEmbers);
+        break;
+      case "zap":
+        fx.beams.push({ points: [{ x: e.x, y: e.y }, { x: e.toX, y: e.toY }], width: 1.5, colour: "blue", life: EFFECT.beamTime * 0.7 });
+        break;
       case "detonated":
         fx.boomTime = EFFECT.boomTime;
         shake(fx, 10, 0.6);
@@ -240,6 +263,12 @@ export function updateEffects(fx: Effects, dt: number, runner?: Vector): void {
     c.angle += c.spin * dt;
     c.life -= dt;
   }
+  for (const e of fx.embers) {
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    e.life -= dt;
+  }
+  fx.embers = fx.embers.filter((e) => e.life > 0);
   for (const s of fx.splats) s.life -= dt;
   for (const p of fx.puffs) p.life -= dt;
   fx.chunks = fx.chunks.filter((c) => c.life > 0);

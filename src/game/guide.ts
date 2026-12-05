@@ -1,4 +1,5 @@
 /** What the guide says. Lines are short enough for a narrow phone. */
+import { ARMS, WEAPON_IDS } from "./arms";
 import { BOSS, CRYSTALS, MASTERY, STAGES, VEX } from "./tuning";
 
 export interface GuidePage {
@@ -66,6 +67,10 @@ export const GUIDE: readonly GuidePage[] = [
       "",
       "Du kan ha högst fyra vapen.",
     ],
+  },
+  {
+    title: "VAPNEN",
+    lines: WEAPON_IDS.map((id) => `${ARMS[id].name}: ${ARMS[id].text}`),
   },
   {
     title: "BANOR OCH BOSSAR",

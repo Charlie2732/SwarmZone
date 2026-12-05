@@ -153,10 +153,21 @@ describe("all weapons", () => {
     expect(m.health).toBeCloseTo(97);
     expect(r.weapons[0]!.timer).toBeCloseTo(0.9);
   });
-  it.each(WEAPON_IDS)("a round started with %s defeats monsters within a minute", (id) => {
+  it.each(WEAPON_IDS.filter((id) => id !== "flame"))("a round started with %s defeats monsters within a minute", (id) => {
     const r = createRound(11, id, [id]);
     r.player.health = r.player.maxHealth = 1e6;
     for (let i = 0; i < 60 * 60; i++) step(r, { x: Math.cos(i / 90), y: Math.sin(i / 90) }, VIEW, DT);
+    expect(r.kills).toBeGreaterThanOrEqual(8);
+  });
+  // the flame goes where the player goes, so it has to be steered at the monsters
+  it("a round started with flame defeats monsters within a minute when steered at them", () => {
+    const r = createRound(11, "flame", ["flame"]);
+    r.player.health = r.player.maxHealth = 1e6;
+    for (let i = 0; i < 60 * 60; i++) {
+      const { x, y } = r.player;
+      const near = [...r.monsters].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      step(r, near ? { x: near.x - x, y: near.y - y } : { x: 1, y: 0 }, VIEW, DT);
+    }
     expect(r.kills).toBeGreaterThanOrEqual(8);
   });
 });

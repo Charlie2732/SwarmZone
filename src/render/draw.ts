@@ -3,6 +3,7 @@ import type { Round, Vector, View } from "../game/state";
 import { ARSENAL, CRYSTALS, INPUT_DELAY, INTRO, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
+import { dronePositions } from "../game/arsenal";
 import { POWER_NAMES, powerOfStage } from "../game/powers";
 import { HERO_NAMES, HEROES, type Hero } from "../game/heroes";
 import { HERO_STATS, REVEAL } from "../game/tuning";
@@ -199,6 +200,46 @@ function mines(g: G, round: Round, time: number) {
   }
 }
 
+/** The flamethrower: white at the mouth, then yellow, orange and a dark red that fades. */
+function embers(g: G, effects: Effects) {
+  // one light in the thick of the flame
+  const middle = effects.embers[effects.embers.length >> 1];
+  if (middle) glow(g, middle.x, middle.y, 62, "#ff7a1f", 0.6);
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  for (const e of effects.embers) {
+    const left = e.life / EFFECT.emberTime;
+    const size = 4 + (1 - left) * 9;
+    g.globalAlpha = Math.min(1, left * 2.6) * 0.85;
+    g.fillStyle = left > 0.78 ? "#fff4c0" : left > 0.45 ? "#ffc23a" : left > 0.18 ? "#ff6a1f" : "#c0301a";
+    g.beginPath();
+    g.arc(e.x, e.y, size, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+/** A little flying robot: a steel body, a lit eye and two rotors. */
+function drones(g: G, round: Round, time: number) {
+  for (const weapon of round.weapons) {
+    if (weapon.id !== "drone") continue;
+    dronePositions(round, weapon).forEach((p, i) => {
+      const y = p.y + Math.sin(time * 5 + i * 2) * 2;
+      glow(g, p.x, y, 20, C.teal, 0.55);
+      const spin = Math.abs(Math.sin(time * 38 + i)) * 7 + 2;
+      box(g, p.x - 11, y - 8, 2, 5, C.stone);
+      box(g, p.x + 9, y - 8, 2, 5, C.stone);
+      box(g, p.x - 10 - spin / 2, y - 10, spin, 2, C.cream);
+      box(g, p.x + 10 - spin / 2, y - 10, spin, 2, C.cream);
+      box(g, p.x - 11, y - 3, 22, 3, C.stone);
+      circle(g, p.x, y, 8, C.ink, true);
+      circle(g, p.x, y, 6.5, "#b8c4e0", true);
+      circle(g, p.x, y + 1, 3.5, C.ink, true);
+      circle(g, p.x, y + 1, 2, C.teal, true);
+    });
+  }
+}
+
 function rings(g: G, effects: Effects, player: Vector) {
   for (const ring of effects.rings) {
     const left = ring.life / EFFECT.ringTime;
@@ -382,9 +423,11 @@ function world(g: G, scene: Scene, sprites: Sprites) {
   shield(g, round);
   strength(g, round, scene.clock);
   beams(g, effects);
+  embers(g, effects);
   rocketsAndBlades(g, round, scene.clock);
   shots(g, round);
   orbs(g, round);
+  drones(g, round, scene.clock);
   astronaut(g, scene, sprites);
   drawMuzzle(g, round);
   if (player.slowed > 0) {

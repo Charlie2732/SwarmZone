@@ -17,6 +17,9 @@ export function testLevel(search: string, development: boolean): number | null {
 /** `?vex` plays with the third figure unlocked. Only on the development server. */
 export const testVex = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("vex");
 
+/** `?vapen` puts the flamethrower and the drone on the level-up cards. Only on the development server. */
+export const testWeapons = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("vapen");
+
 /** `?nytt` brings the bomb of the stage soon. Only on the development server. */
 export const testNew = (search: string, development: boolean): boolean => development && new URLSearchParams(search).has("nytt");
 

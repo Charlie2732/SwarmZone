@@ -122,7 +122,57 @@ const layMine: Fire = (round, weapon, events) => {
   return true;
 };
 
+const fireFlame: Fire = (round, weapon, events) => {
+  const { player } = round;
+  const { spread } = ARSENAL.flame;
+  const range = ARSENAL.flame.range + ARSENAL.flame.rangePerStep * (weapon.step - 1);
+  const angle = Math.atan2(player.aim.y, player.aim.x);
+  const within = round.monsters.filter((m) => {
+    const dx = m.x - player.x;
+    const dy = m.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (m.health <= 0 || distance >= range + m.radius) return false;
+    // how far off the flame the monster stands, allowing for its size
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - angle), Math.cos(Math.atan2(dy, dx) - angle)));
+    return distance <= m.radius || off < spread + Math.asin(m.radius / distance);
+  });
+  if (!within.length) return false;
+  events.push({ type: "torch", x: player.x, y: player.y, angle, range, spread });
+  const damage = damageOf(round, weapon);
+  for (const m of within) {
+    damageMonster(round, m, damage, events);
+    if (m.kind === "boss") continue;
+    // the blast of the flame holds the monsters off
+    const distance = Math.hypot(m.x - player.x, m.y - player.y) || 1;
+    m.x += ((m.x - player.x) / distance) * ARSENAL.flame.push;
+    m.y += ((m.y - player.y) / distance) * ARSENAL.flame.push;
+  }
+  return true;
+};
+
+/** Where the drone of a weapon is just now. Always a list of one. */
+export function dronePositions(round: Round, _weapon: Weapon): Vector[] {
+  const { orbit, turnSpeed } = ARSENAL.drone;
+  const angle = round.time * turnSpeed;
+  return [{ x: round.player.x + Math.cos(angle) * orbit, y: round.player.y + Math.sin(angle) * orbit }];
+}
+
+/** The drone shoots at what is nearest to itself. */
+const fireDrone: Fire = (round, weapon, events) => {
+  let fired = false;
+  for (const from of dronePositions(round, weapon)) {
+    const target = nearestMonster(round, from, ARSENAL.drone.range);
+    if (!target) continue;
+    events.push({ type: "zap", x: from.x, y: from.y, toX: target.x, toY: target.y });
+    damageMonster(round, target, damageOf(round, weapon), events);
+    fired = true;
+  }
+  return fired;
+};
+
 const FIRE: Record<WeaponId, Fire> = {
+  flame: fireFlame,
+  drone: fireDrone,
   shot: (round, weapon, events) => fireShots(round, damageOf(round, weapon), events),
   rocket: fireRocket,
   laser: fireLaser,

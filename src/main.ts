@@ -4,7 +4,7 @@ import { createMusic } from "./audio/music";
 import { songFor } from "./audio/songs";
 import { createSounds } from "./audio/sounds";
 import type { GameEvent } from "./game/events";
-import { xpToReach } from "./game/mastery";
+import { noExperience, xpToReach } from "./game/mastery";
 import { createMonster } from "./game/monsters";
 import { advance, choose, chooseHero, createGame, openAwards, openGuide, pause, pickPower, resume, showSplash, start, swap, toTitle, turnHero, turnPage } from "./game/screens";
 import { createControls } from "./input/controls";
@@ -15,7 +15,7 @@ import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
 import { fullscreen } from "./ui/fullscreen";
-import { testLevel, testNew, testPowers, testStage, testVex } from "./storage/testmode";
+import { testLevel, testNew, testPowers, testStage, testVex, testWeapons } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -37,14 +37,16 @@ const startPowers = testPowers(location.search, import.meta.env.DEV);
 const startLevel = testLevel(location.search, import.meta.env.DEV);
 const tryingNew = testNew(location.search, import.meta.env.DEV);
 const tryingVex = testVex(location.search, import.meta.env.DEV);
-const testing = startStage !== null || startPowers !== null || startLevel !== null || tryingNew || tryingVex;
+const tryingWeapons = testWeapons(location.search, import.meta.env.DEV);
+const testing = tryingWeapons || startStage !== null || startPowers !== null || startLevel !== null || tryingNew || tryingVex;
 // while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
 const game = createGame(
   save.bestTime,
   tryingVex ? "vex" : save.hero,
-  startLevel === null ? save.xp : { astro: xpToReach(startLevel), nova: xpToReach(startLevel), vex: xpToReach(startLevel) },
+  // the weapons are tried from the first level, without the free card of a higher one
+  startLevel === null ? (tryingWeapons ? noExperience() : save.xp) : { astro: xpToReach(startLevel), nova: xpToReach(startLevel), vex: xpToReach(startLevel) },
   tryingVex ? { ...save.progress, vex: true } : save.progress,
 );
 showSplash(game);
@@ -89,6 +91,8 @@ function newRoundStarted() {
   }
   if (startPowers) tryPowers(startPowers);
   if (tryingNew) game.round.bombAt = 4;
+  // health to spare while trying the new weapons
+  if (tryingWeapons) game.round.player.health = game.round.player.maxHealth = 600;
   announceStage();
 }
 
@@ -108,6 +112,13 @@ function tryPowers(powers: NonNullable<typeof startPowers>) {
     const angle = (i / 14) * Math.PI * 2;
     round.monsters.push(createMonster(i % 3 ? "blob" : "bat", Math.cos(angle) * (170 + (i % 4) * 30), Math.sin(angle) * (170 + (i % 4) * 30), 20));
   }
+}
+
+/** While trying the new weapons, those not yet taken are always among the cards. */
+function putNewOnCards() {
+  const { round } = game;
+  const missing = (["flame", "drone"] as const).filter((id) => !round.weapons.some((w) => w.id === id)).map((id) => `weapon:${id}` as const);
+  round.offered = [...missing, ...round.offered.filter((id) => !missing.includes(id as (typeof missing)[number]))].slice(0, 3);
 }
 
 /** Clears away what is left of the last stage and shows the name of this one. */
@@ -177,6 +188,7 @@ const controls = createControls(canvas, {
 let shown = game.screen;
 function followScreen() {
   if (game.screen === shown) return;
+  if (tryingWeapons && game.screen === "pick") putNewOnCards();
   shown = game.screen;
   if (shown === "unlock") sounds.play("unlocked");
   controls.release();
