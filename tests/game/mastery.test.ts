@@ -68,8 +68,8 @@ describe("rewards", () => {
     return g;
   };
   it("gives health from level 2 and speed from level 7", () => {
-    expect([player(1).round.player.maxHealth, player(2).round.player.maxHealth]).toEqual([130, 135]);
-    expect(player(2).round.player.health).toBe(135);
+    expect([player(1).round.player.maxHealth, player(2).round.player.maxHealth]).toEqual([120, 125]);
+    expect(player(2).round.player.health).toBe(125);
     expect(player(7).round.player.speed).toBeCloseTo(player(6).round.player.speed * 1.05);
   });
   it("gives a free card at the start from level 5, without raising the level in the round", () => {

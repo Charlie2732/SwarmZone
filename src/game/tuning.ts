@@ -76,7 +76,7 @@ export const ATTACKS = {
 
 /** What sets the figures apart: he stands more, she is faster. */
 export const HERO_STATS = {
-  astro: { health: 130, speed: 110 },
+  astro: { health: 120, speed: 120 },
   nova: { health: 100, speed: 140 },
 };
 
