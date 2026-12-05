@@ -19,6 +19,7 @@ export const SOUND_RULES = {
   lightning: { gap: 0.15, voices: 2, length: 0.2 },
   saw: { gap: 0.2, voices: 2, length: 0.35 },
   mine: { gap: 0.2, voices: 1, length: 0.1 },
+  victory: { gap: 1, voices: 1, length: 1.8 },
 };
 
 export type SoundName = keyof typeof SOUND_RULES;
@@ -28,7 +29,7 @@ export const SOUND_NAMES = Object.keys(SOUND_RULES) as SoundName[];
 export function soundFor(event: GameEvent): SoundName | null {
   // a boss has its own sound when it dies
   if (event.type === "kill" && event.kind === "boss") return null;
-  if (event.type === "unlock") return "level";
+  if (event.type === "unlock" || event.type === "stage") return "level";
   return event.type;
 }
 

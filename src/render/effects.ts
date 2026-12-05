@@ -40,9 +40,12 @@ export interface Effects {
   /** Red glow at the screen edges, in seconds left. */
   glow: number;
   bossWarning: number;
+  /** The stage being announced and the seconds left of it. */
+  stage: number;
+  stageBanner: number;
 }
 
-export const EFFECT = { maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2 };
+export const EFFECT = { maxParticles: 220, ringTime: 0.35, beamTime: 0.18, glowTime: 0.35, warningTime: 2, bannerTime: 2.5 };
 
 export const createEffects = (): Effects => ({
   particles: [],
@@ -53,6 +56,8 @@ export const createEffects = (): Effects => ({
   damageShakeWait: 0,
   glow: 0,
   bossWarning: 0,
+  stage: 1,
+  stageBanner: 0,
 });
 
 function burst(fx: Effects, at: Vector, colour: ParticleColour, count: number, speed: number, rand: () => number): void {
@@ -108,6 +113,10 @@ export function applyEvents(fx: Effects, events: readonly GameEvent[], rand: () 
         fx.beams.push({ points, width: 3, colour: "blue", life: EFFECT.beamTime });
         break;
       }
+      case "stage":
+        fx.stage = e.stage;
+        fx.stageBanner = EFFECT.bannerTime;
+        break;
       case "bossArrived":
         fx.bossWarning = EFFECT.warningTime;
         break;
@@ -135,6 +144,7 @@ export function updateEffects(fx: Effects, dt: number): void {
   fx.damageShakeWait = Math.max(0, fx.damageShakeWait - dt);
   fx.glow = Math.max(0, fx.glow - dt);
   fx.bossWarning = Math.max(0, fx.bossWarning - dt);
+  fx.stageBanner = Math.max(0, fx.stageBanner - dt);
 }
 
 export function shakeOffset(fx: Effects, rand: () => number): Vector {

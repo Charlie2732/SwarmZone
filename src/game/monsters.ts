@@ -1,20 +1,21 @@
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, MonsterKind, Round, View } from "./state";
-import { MONSTERS, SWARM, BOSS } from "./tuning";
+import { MONSTERS, STAGES, SWARM } from "./tuning";
 
-export function createMonster(kind: MonsterKind, x: number, y: number, time: number): Monster {
+export function createMonster(kind: MonsterKind, x: number, y: number, time: number, stage = 1): Monster {
   const base = MONSTERS[kind];
-  const health = base.health * (1 + time / SWARM.healthGrowthTime);
+  const earlier = kind === "boss" ? stage - 1 : 0;
+  const health = base.health * (1 + time / SWARM.healthGrowthTime) * (1 + STAGES.healthPerStage * earlier);
   return {
     kind,
     x,
     y,
     health,
     maxHealth: health,
-    speed: base.speed * (1 + Math.min(1, time / SWARM.speedGrowthTime)),
+    speed: base.speed * (1 + Math.min(1, time / SWARM.speedGrowthTime)) * (1 + STAGES.speedPerStage * earlier),
     radius: base.radius,
-    contactDamage: base.contactDamage,
+    contactDamage: base.contactDamage * (1 + STAGES.damagePerStage * earlier),
     crystalValue: base.crystalValue,
     orbCooldown: 0,
     flash: 0,
@@ -29,6 +30,7 @@ function spawnOutsideView(round: Round, kind: MonsterKind, view: View): Monster 
     round.player.x + Math.cos(angle) * distance,
     round.player.y + Math.sin(angle) * distance,
     round.time,
+    round.stage,
   );
   round.monsters.push(monster);
   return monster;
@@ -48,7 +50,7 @@ export function updateSpawning(round: Round, view: View, dt: number, events: Gam
     spawnOutsideView(round, ordinaryKind(round), view);
   }
   if (round.time >= round.nextBossAt) {
-    round.nextBossAt += BOSS.every;
+    round.nextBossAt = Infinity;
     const boss = spawnOutsideView(round, "boss", view);
     events.push({ type: "bossArrived", x: boss.x, y: boss.y });
   }

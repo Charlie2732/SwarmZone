@@ -1,7 +1,7 @@
 import { ARMS, WEAPON_IDS } from "../game/arms";
 import { lockedWeapons, type Game } from "../game/screens";
 import type { Round, Vector, View } from "../game/state";
-import { ARSENAL, ORBS } from "../game/tuning";
+import { ARSENAL, ORBS, STAGES } from "../game/tuning";
 import { describeChoice } from "../game/upgrades";
 import { orbPosition } from "../game/weapons";
 import { STICK, type Stick } from "../input/movement";
@@ -73,7 +73,8 @@ function background(g: G, view: View, cx: number, cy: number) {
 
 function monsters(g: G, round: Round, sprites: Sprites) {
   for (const m of round.monsters) {
-    const image = sprites[m.kind][m.flash > 0 ? "hit" : "normal"];
+    const looks = m.kind === "boss" ? sprites.bosses[(round.stage - 1) % sprites.bosses.length]! : sprites[m.kind];
+    const image = looks[m.flash > 0 ? "hit" : "normal"];
     const size = m.kind === "boss" ? 6 : m.kind === "tank" ? 4 : 3;
     const w = image.width * size;
     const h = image.height * size;
@@ -207,6 +208,12 @@ function hud(g: G, scene: Scene) {
   box(g, 12, 29, (W - 24) * Math.min(1, round.crystalProgress / round.crystalsNeeded), 6, C.teal);
   box(g, 12, 38, W - 24, 5, C.deep);
   box(g, 12, 38, (W - 24) * Math.max(0, round.player.health / round.player.maxHealth), 5, C.coral);
+  text(g, `BANA ${round.stage}/${STAGES.count}`, 12, 70, 14, C.cream, "left");
+  if (effects.stageBanner > 0 && effects.bossWarning <= 0 && game.screen === "play") {
+    g.globalAlpha = Math.min(1, effects.stageBanner * 2);
+    text(g, `BANA ${effects.stage}`, W / 2, view.height * 0.27, 40, C.gold);
+    g.globalAlpha = 1;
+  }
   if (effects.bossWarning > 0 && game.screen === "play") {
     g.globalAlpha = Math.min(1, effects.bossWarning * 2);
     text(g, "BOSS!", W / 2, view.height * 0.27, 40, C.coral);
@@ -295,6 +302,7 @@ function title(g: G, view: View, sprites: Sprites) {
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.82)");
   text(g, "SWARM ZONE", x, y - 80, 38, C.gold);
   g.drawImage(sprites.astronaut, x - 30, y - 50, 60, 60);
+  text(g, `${STAGES.count} banor, ${STAGES.count} bossar`, x, y + 28, 13, C.coral);
   text(g, "Mobil: dra med tummen", x, y + 50, 15, C.cream);
   text(g, "Dator: piltangenter eller WASD", x, y + 72, 15, C.cream);
   text(g, "Du skjuter automatiskt", x, y + 94, 15, C.cream);
@@ -367,8 +375,19 @@ function gameOver(g: G, game: Game, view: View) {
   box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.84)");
   text(g, "GAME OVER", x, y - 70, 36, C.coral);
   text(g, `Du överlevde ${clock(game.round.time)}`, x, y - 22, 19, C.cream);
-  text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 6, 16, C.cream);
+  text(g, `Bana ${game.round.stage}, ${game.round.kills} monster, nivå ${game.round.level}`, x, y + 6, 15, C.cream);
   text(g, `Rekord ${clock(game.bestTime)}`, x, y + 36, 16, C.gold);
+  text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
+}
+
+function victory(g: G, game: Game, view: View) {
+  const x = view.width / 2;
+  const y = view.height / 2;
+  box(g, 0, 0, view.width, view.height, "rgba(13,11,30,.86)");
+  text(g, "DU VANN!", x, y - 70, 40, C.gold);
+  text(g, `Alla ${STAGES.count} bossar besegrade`, x, y - 28, 17, C.teal);
+  text(g, `Tid ${clock(game.round.time)}`, x, y + 2, 19, C.cream);
+  text(g, `${game.round.kills} monster, nivå ${game.round.level}`, x, y + 32, 16, C.cream);
   text(g, "Tryck för att spela igen", x, y + 90, 17, C.teal);
 }
 
@@ -401,6 +420,8 @@ export function draw(g: G, scene: Scene, sprites: Sprites): void {
     pauseScreen(g, view);
     drawSoundButton(g, view, soundOn, true);
     drawMusicButton(g, view, musicOn, true);
+  } else if (game.screen === "won") {
+    victory(g, game, view);
   } else {
     gameOver(g, game, view);
   }

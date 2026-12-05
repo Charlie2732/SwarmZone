@@ -7,6 +7,7 @@ const LOOKAHEAD = 0.15;
 export function createMusic(audio: () => AudioContext | null) {
   let current: SongName | null = null;
   let output: GainNode | null = null;
+  let echo: DelayNode | null = null;
   let position = 0;
   let nextTime = 0;
   let pulse: PeriodicWave;
@@ -50,6 +51,41 @@ export function createMusic(audio: () => AudioContext | null) {
     oscillator.stop(start + held * step);
   }
 
+  /** A synthwave voice: two slightly detuned saws through a soft filter, optionally echoed. */
+  function pad(context: AudioContext, voice: string[], index: number, start: number, step: number, cutoff: number, volume: number, echoed: boolean) {
+    const pitch = frequency(voice[index]!);
+    if (!pitch) return;
+    let held = 1;
+    while (voice[index + held] === "-") held++;
+    const length = held * step * 1.1;
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(cutoff, start);
+    filter.frequency.exponentialRampToValueAtTime(cutoff / 2, start + length);
+    const gain = envelope(context, volume, start, length);
+    filter.connect(gain);
+    if (echoed) gain.connect(echo!);
+    for (const detune of [-9, 9]) {
+      const oscillator = context.createOscillator();
+      oscillator.type = "sawtooth";
+      oscillator.frequency.value = pitch;
+      oscillator.detune.value = detune;
+      oscillator.connect(filter);
+      oscillator.start(start);
+      oscillator.stop(start + length);
+    }
+  }
+
+  function startEcho(context: AudioContext, step: number) {
+    echo = context.createDelay(1);
+    echo.delayTime.value = step * 3;
+    const feedback = context.createGain();
+    feedback.gain.value = 0.35;
+    echo.connect(feedback);
+    feedback.connect(echo);
+    feedback.connect(output!);
+  }
+
   function drum(context: AudioContext, kind: string, start: number) {
     if (kind === ".") return;
     if (kind === "k") {
@@ -75,6 +111,13 @@ export function createMusic(audio: () => AudioContext | null) {
   }
 
   function playStep(context: AudioContext, song: Song, index: number, start: number, step: number) {
+    if (song.style === "synth") {
+      pad(context, song.lead, index, start, step, 3600, 0.2, true);
+      pad(context, song.harmony, index, start, step, 1800, 0.09, true);
+      pad(context, song.bass, index, start, step, 700, 0.36, false);
+      drum(context, song.drums[index]!, start);
+      return;
+    }
     note(context, song.lead, index, start, step, "pulse", 0.34);
     note(context, song.harmony, index, start, step, "pulse", 0.13);
     note(context, song.bass, index, start, step, "triangle", 0.75);
@@ -84,7 +127,9 @@ export function createMusic(audio: () => AudioContext | null) {
   /** Cuts also the notes already scheduled. */
   function silence() {
     output?.disconnect();
+    echo?.disconnect();
     output = null;
+    echo = null;
   }
 
   return {
@@ -101,14 +146,15 @@ export function createMusic(audio: () => AudioContext | null) {
         current = wanted;
         position = 0;
       }
+      const song = SONGS[wanted];
+      const step = 60 / song.tempo / 4;
       if (!output) {
         output = context.createGain();
         output.gain.value = VOLUME;
         output.connect(context.destination);
+        startEcho(context, step);
         nextTime = context.currentTime + 0.05;
       }
-      const song = SONGS[wanted];
-      const step = 60 / song.tempo / 4;
       const due = dueSteps(nextTime, context.currentTime, LOOKAHEAD, step);
       for (const start of due.times) {
         playStep(context, song, position, start, step);

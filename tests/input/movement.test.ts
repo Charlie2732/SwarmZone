@@ -32,7 +32,7 @@ describe("keys to commands", () => {
     ["play", "p", "pause"], ["play", "escape", "pause"], ["play", "m", "mute"], ["play", "enter", null],
     ["pause", "p", "resume"], ["pause", "escape", "resume"], ["pause", " ", "resume"], ["pause", "m", "mute"],
     ["over", "enter", "start"], ["over", "p", null], ["pick", "enter", null],
-    ["arm", "enter", "start"], ["arm", " ", "start"], ["unlock", "enter", null],
+    ["won", "enter", "start"], ["won", "m", null], ["arm", "enter", "start"], ["arm", " ", "start"], ["unlock", "enter", null],
   ] as const)("%s + %j", (screen, key, command) => {
     expect(commandForKey(screen, key)).toEqual(command);
   });

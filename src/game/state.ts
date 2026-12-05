@@ -102,7 +102,10 @@ export interface Round {
   spawnTimer: number;
   blastTimer: number;
   orbitAngle: number;
+  /** Infinity while the boss of the stage is alive. */
   nextBossAt: number;
+  stage: number;
+  won: boolean;
   player: Player;
   monsters: Monster[];
   weapons: Weapon[];
@@ -132,7 +135,9 @@ export function createRound(seed: number, weapon: WeaponId = "shot", available: 
     spawnTimer: 0,
     blastTimer: 0,
     orbitAngle: 0,
-    nextBossAt: BOSS.every,
+    nextBossAt: BOSS.after,
+    stage: 1,
+    won: false,
     player: {
       x: 0,
       y: 0,

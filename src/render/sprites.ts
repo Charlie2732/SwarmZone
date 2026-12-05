@@ -37,6 +37,11 @@ function monster(rows: string[], palette: Record<string, string>) {
   return { normal: sprite(rows, palette), hit: sprite(rows, light) };
 }
 
+const BOSS = ["...kkkkkk...", "..kmmmmmmk..", ".kmmmmmmmmk.", "kmyymmmmyymk", "kmykmmmmkymk", "kmmmmmmmmmmk", "kmmkwkwkwmmk", "kmmkkkkkkmmk", ".kmmmmmmmmk.", ".kmk.kk.kmk.", ".kk..kk..kk."];
+
+/** Body colour of the boss of each stage. */
+const BOSS_BODIES = [C.coral, C.violet, C.teal, C.gold, C.pink, C.blue, C.green, C.stone, "#c22f45", "#8d2fb8"];
+
 const BLOB = ["..kkkk..", ".kmmmmk.", "kmwmmwmk", "kmkmmkmk", "kmmmmmmk", "kmmkkmmk", ".kmmmmk.", ".k.kk.k."];
 
 export function createSprites() {
@@ -51,10 +56,7 @@ export function createSprites() {
       ["k........k", "kk..kk..kk", "kmkkmmkkmk", "kmmymmymmk", ".kmmmmmmk.", "..k.kk.k.."],
       { k: C.ink, m: C.pink, y: C.gold },
     ),
-    boss: monster(
-      ["...kkkkkk...", "..kmmmmmmk..", ".kmmmmmmmmk.", "kmyymmmmyymk", "kmykmmmmkymk", "kmmmmmmmmmmk", "kmmkwkwkwmmk", "kmmkkkkkkmmk", ".kmmmmmmmmk.", ".kmk.kk.kmk.", ".kk..kk..kk."],
-      { k: C.ink, m: C.coral, y: C.gold, w: C.cream },
-    ),
+    bosses: BOSS_BODIES.map((body) => monster(BOSS, { k: C.ink, m: body, y: body === C.gold ? C.coral : C.gold, w: C.cream })),
   };
 }
 

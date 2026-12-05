@@ -7,7 +7,7 @@ import { step } from "./step";
 import { INPUT_DELAY } from "./tuning";
 import { applyChoice, offerUpgrades } from "./upgrades";
 
-export type Screen = "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over";
+export type Screen = "title" | "arm" | "play" | "pick" | "unlock" | "pause" | "over" | "won";
 
 export interface Game {
   screen: Screen;
@@ -47,7 +47,7 @@ function newRound(game: Game, weapon: WeaponId, seed: number): void {
 export function start(game: Game, seed: number): void {
   if (game.screen !== "title" && locked(game)) return;
   if (game.screen === "arm") newRound(game, game.lastWeapon, seed);
-  else if (game.screen === "title" || game.screen === "over") {
+  else if (game.screen === "title" || game.screen === "over" || game.screen === "won") {
     if (game.unlocked.length > 1) show(game, "arm");
     else newRound(game, "shot", seed);
   }
@@ -84,6 +84,11 @@ function reward(game: Game, events: GameEvent[]): void {
     return;
   }
   game.round.pendingUnlocks = 0;
+  if (game.round.won) {
+    game.bestTime = Math.max(game.bestTime, game.round.time);
+    show(game, "won");
+    return;
+  }
   levelUp(game, events);
 }
 

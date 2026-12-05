@@ -5,6 +5,8 @@ import type { Screen } from "../game/screens";
  * "-" holds it and "." is silence. Drums: k kick, s snare, h hi-hat.
  */
 export interface Song {
+  /** "chip" sounds like an old console, "synth" like synthwave. */
+  style: "chip" | "synth";
   tempo: number;
   lead: string[];
   harmony: string[];
@@ -20,6 +22,7 @@ const arpeggio = (low: string, mid: string, high: string) => times(`${low} ${mid
 const gallop = (root: string) => times(`${root}2 . ${root}2 ${root}3 . ${root}2 ${root}3 .`, 2);
 
 const action: Song = {
+  style: "chip",
   tempo: 150,
   lead: bars(
     "A4 . C5 . E5 - D5 C5 . A4 C5 . D5 - E5 .",
@@ -44,6 +47,7 @@ const stabs = (note: string) => times(`. . ${note} . . . ${note} .`, 2);
 const prowl = (root: string, fifth: string) => `${root}2 ${root}2 . ${root}3 . ${root}2 ${root}3 . ${root}2 ${root}2 . ${root}3 . ${root}2 ${fifth}2 ${root}3`;
 
 const boss: Song = {
+  style: "chip",
   tempo: 140,
   lead: bars(
     "D5 - - - . . A4 . D5 . F5 - E5 - D5 .",
@@ -63,14 +67,40 @@ const boss: Song = {
   drums: bars(times("k . h h s . h k k . k h s . h s", 8)),
 };
 
-export const SONGS = { action, boss };
+// synthwave on the theme of the first tune: its first four bars, then a new answer
+const sweep = (low: string, mid: string, high: string, top: string) => times(`${low} . ${mid} . ${high} . ${top} . ${high} . ${mid} . ${low} . ${high} .`, 1);
+const pump = (root: string) => times(`${root}1 . ${root}2 . ${root}1 . ${root}2 .`, 2);
+
+const synth: Song = {
+  style: "synth",
+  tempo: 112,
+  lead: [
+    ...action.lead.slice(0, 64),
+    ...bars(
+      "E5 - - - - - A5 - - - G5 - E5 - - -",
+      "F5 - - - - - C6 - - - A5 - F5 - - -",
+      "G5 - - - D5 - - - B5 - - - A5 - G5 -",
+      "G#5 - - - - - - - E5 - - - B4 - - -",
+    ),
+  ],
+  harmony: bars(
+    sweep("A3", "C4", "E4", "A4"), sweep("F3", "A3", "C4", "F4"), sweep("G3", "B3", "D4", "G4"), sweep("E3", "G3", "B3", "E4"),
+    sweep("A3", "C4", "E4", "A4"), sweep("F3", "A3", "C4", "F4"), sweep("G3", "B3", "D4", "G4"), sweep("E3", "G#3", "B3", "E4"),
+  ),
+  bass: bars(pump("A"), pump("F"), pump("G"), pump("E"), pump("A"), pump("F"), pump("G"), pump("E")),
+  drums: bars(times("k . h . s . h . k . h . s . h h", 8)),
+};
+
+export const SONGS = { action, boss, synth };
 
 export type SongName = keyof typeof SONGS;
 
-export function songFor(screen: Screen, bossAlive: boolean): SongName | null {
-  if (screen === "pause" || screen === "over") return null;
+export function songFor(screen: Screen, bossAlive: boolean, stage = 1): SongName | null {
+  if (screen === "pause" || screen === "over" || screen === "won") return null;
   const inRound = screen === "play" || screen === "pick" || screen === "unlock";
-  return inRound && bossAlive ? "boss" : "action";
+  if (!inRound) return "action";
+  if (bossAlive) return "boss";
+  return stage > 1 ? "synth" : "action";
 }
 
 const SEMITONES: Record<string, number> = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };

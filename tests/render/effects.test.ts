@@ -56,6 +56,14 @@ describe("effects", () => {
     updateEffects(fx, 1);
     expect([fx.beams.length, fx.rings.length]).toEqual([0, 0]);
   });
+  it("announces a new stage for a while", () => {
+    const fx = createEffects();
+    applyEvents(fx, [{ type: "stage", stage: 3 }], half);
+    expect(fx.stage).toBe(3);
+    expect(fx.stageBanner).toBeGreaterThan(0);
+    updateEffects(fx, 5);
+    expect(fx.stageBanner).toBe(0);
+  });
   it("shows a ring for a shock wave and a warning for a boss, then removes them", () => {
     const fx = createEffects();
     applyEvents(fx, [{ type: "blast", radius: 84, ...at }, { type: "bossArrived", ...at }], half);

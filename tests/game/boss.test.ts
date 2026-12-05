@@ -8,7 +8,7 @@ import { addMonster, DT, quietRound, VIEW } from "../helpers";
 const bosses = (r: Round) => r.monsters.filter((m) => m.kind === "boss");
 
 describe("boss", () => {
-  it("arrives at 01:30 and every 90 s after, also if the last one lives", () => {
+  it("arrives at 01:30", () => {
     const r = quietRound();
     const events: GameEvent[] = [];
     r.time = 89.9;
@@ -18,10 +18,7 @@ describe("boss", () => {
     updateSpawning(r, VIEW, DT, events);
     updateSpawning(r, VIEW, DT, events);
     expect(bosses(r)).toHaveLength(1);
-    r.time = 180;
-    updateSpawning(r, VIEW, DT, events);
-    expect(bosses(r)).toHaveLength(2);
-    expect(events.filter((e) => e.type === "bossArrived")).toHaveLength(2);
+    expect(events.filter((e) => e.type === "bossArrived")).toHaveLength(1);
   });
   it("arrives even when the swarm is full", () => {
     const r = quietRound();

@@ -12,6 +12,7 @@ npm run build   # static files in dist/
 
 Sound effects and music have separate buttons (M and N).
 
-Add `?allavapen` to the address on the development server to try every weapon (nothing is saved).
+On the development server, add `?allavapen` to the address to try every weapon, or `?bana=5` to
+start at stage 5 with its boss after 15 seconds. Nothing is saved then.
 
 Specifications and plans: `specs/`. `prototype/` is the original sketch.

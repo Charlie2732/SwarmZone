@@ -2,7 +2,7 @@ import { dropCrystal } from "./crystals";
 import type { GameEvent } from "./events";
 import { random } from "./random";
 import type { Monster, Round, Shot, Vector } from "./state";
-import { BLAST, BOSS, FLASH_TIME, MONSTERS, ORBS, SHOT } from "./tuning";
+import { BLAST, BOSS, FLASH_TIME, MONSTERS, ORBS, SHOT, STAGES } from "./tuning";
 
 function defeat(round: Round, m: Monster, events: GameEvent[]): void {
   round.kills++;
@@ -19,6 +19,14 @@ function defeat(round: Round, m: Monster, events: GameEvent[]): void {
   }
   round.player.health = Math.min(round.player.maxHealth, round.player.health + BOSS.heal);
   events.push({ type: "bossDefeated", x: m.x, y: m.y });
+  if (round.stage >= STAGES.count) {
+    round.won = true;
+    events.push({ type: "victory" });
+  } else {
+    round.stage++;
+    round.nextBossAt = round.time + BOSS.after;
+    events.push({ type: "stage", stage: round.stage });
+  }
 }
 
 export function damageMonster(round: Round, m: Monster, amount: number, events: GameEvent[]): void {

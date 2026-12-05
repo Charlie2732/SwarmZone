@@ -25,7 +25,10 @@ export const SWARM = {
   spawnMargin: 30,
 };
 
-export const BOSS = { every: 90, crystals: 15, crystalValue: 2, spread: 60, heal: 40 };
+/** Ten stages, each ended by a boss that is stronger than the one before. */
+export const STAGES = { count: 10, healthPerStage: 0.25, damagePerStage: 0.05, speedPerStage: 0.04 };
+
+export const BOSS = { after: 90, crystals: 15, crystalValue: 2, spread: 60, heal: 40 };
 
 export const SHOT = { speed: 260, life: 1.1, range: 260, spread: 0.24, reach: 4 };
 

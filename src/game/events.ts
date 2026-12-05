@@ -26,4 +26,6 @@ export type GameEvent =
   | ({ type: "blast"; radius: number } & Point)
   | ({ type: "bossArrived" } & Point)
   | ({ type: "bossDefeated" } & Point)
+  | { type: "stage"; stage: number }
+  | { type: "victory" }
   | { type: "gameOver" };

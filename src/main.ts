@@ -13,7 +13,7 @@ import { applyEvents, createEffects, shakeOffset, updateEffects } from "./render
 import { viewFor } from "./render/layout";
 import { createSprites } from "./render/sprites";
 import { loadSave, writeSave, type Store } from "./storage/save";
-import { wantsAllWeapons } from "./storage/testmode";
+import { testStage, wantsAllWeapons } from "./storage/testmode";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const g = canvas.getContext("2d")!;
@@ -26,11 +26,13 @@ function browserStore(): Store | null {
   }
 }
 
-const testing = wantsAllWeapons(location.search, import.meta.env.DEV);
-// while trying out all weapons nothing is saved, so real progress stays as it was
+const allWeapons = wantsAllWeapons(location.search, import.meta.env.DEV);
+const startStage = testStage(location.search, import.meta.env.DEV);
+const testing = allWeapons || startStage !== null;
+// while testing nothing is saved, so real progress stays as it was
 const save = loadSave(browserStore());
 const store = testing ? null : browserStore();
-const game = createGame(save.bestTime, testing ? WEAPON_IDS : save.unlocked);
+const game = createGame(save.bestTime, allWeapons ? WEAPON_IDS : save.unlocked);
 const sounds = createSounds(save.soundOn);
 const music = createMusic(sounds.context);
 const sprites = createSprites();
@@ -51,7 +53,7 @@ function handle(events: GameEvent[]) {
   for (const event of events) {
     const name = soundFor(event);
     if (name) sounds.play(name);
-    if (event.type === "gameOver" || event.type === "unlock") {
+    if (event.type === "gameOver" || event.type === "unlock" || event.type === "victory") {
       save.bestTime = game.bestTime;
       save.unlocked = [...game.unlocked];
       writeSave(store, save);
@@ -60,6 +62,15 @@ function handle(events: GameEvent[]) {
 }
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+
+function newRoundStarted() {
+  if (startStage !== null) {
+    game.round.stage = startStage;
+    game.round.nextBossAt = 15;
+  }
+  effects = createEffects();
+  applyEvents(effects, [{ type: "stage", stage: game.round.stage }], Math.random);
+}
 
 function run(command: Command) {
   const previous = game.round;
@@ -79,7 +90,7 @@ function run(command: Command) {
   } else {
     handle(choose(game, command.choose, newSeed()));
   }
-  if (game.round !== previous) effects = createEffects();
+  if (game.round !== previous) newRoundStarted();
   followScreen();
 }
 
@@ -114,11 +125,11 @@ function frame(now: number) {
   // a long gap between frames must not make monsters jump
   const dt = last === null ? 0 : Math.min(0.05, Math.max(0, now - last) / 1000);
   last = now;
-  if (game.screen === "play" || game.screen === "over") updateEffects(effects, dt);
+  if (game.screen === "play" || game.screen === "over" || game.screen === "won") updateEffects(effects, dt);
   handle(advance(game, controls.movement(), view, dt));
   followScreen();
   const bossAlive = game.round.monsters.some((m) => m.kind === "boss");
-  music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive) : null);
+  music.update(save.musicOn && !document.hidden ? songFor(game.screen, bossAlive, game.round.stage) : null);
   draw(
     g,
     { game, view, effects, stick: controls.stick(), soundOn: save.soundOn, musicOn: save.musicOn, shake: shakeOffset(effects, Math.random) },

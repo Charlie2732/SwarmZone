@@ -68,6 +68,7 @@ export function commandForTap(screen: Screen, p: Vector, view: View, cards: numb
   switch (screen) {
     case "title":
     case "over":
+    case "won":
       return "start";
     case "pause":
       return "resume";
